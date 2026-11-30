@@ -23,4 +23,9 @@ LDR note: with this divider, a higher reading = brighter. If yours reads the opp
 1. Streetlight only: cover the LDR, wave a hand; LED on only when dark AND motion, stays 10 s.
 2. Parking: hand 5-10 cm from the sensor = red, far away = green.
 3. Traffic: two sensors, watch the serial monitor (9600) for `TR,...` lines.
+
+## Traffic sensor mounting (overhead)
+Mount each traffic HC-SR04 on a small gantry over its lane at the stop line, pointing straight down, about 12 cm above the road.
+Empty road reads ~12 cm; a toy car (~4 cm tall) reads ~8 cm. The code counts a car when the reading is 2-10 cm (`DETECT_CM = 10`).
+If your mount height or cars differ: measure the empty reading and the car reading in the Serial Monitor and set `DETECT_CM` halfway between them.
 4. Then run `dashboard.py` with the Serial Monitor closed.

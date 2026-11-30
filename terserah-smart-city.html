@@ -1,0 +1,453 @@
+<title>Terserah Smart City</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout concept: left = top-view maquette of the three modules (what the physical board looks like),
+   right = one control+readout card per module, bottom = the Arduino serial stream the Python dashboard reads. */
+:root {
+  --bg: #eef1f3;
+  --panel: #ffffff;
+  --fg: #121b22;
+  --muted: #5a6772;
+  --line: #d5dce1;
+  --accent: #0b7a75;
+  --good: #1a8a4a;  --good-bg: #dff3e6;
+  --warn: #a96a00;  --warn-bg: #fbecc9;
+  --bad:  #c2332b;  --bad-bg:  #f9dcda;
+  --off-bg: #e6ebee;
+  --log-bg: #0f171d; --log-fg: #b7c7d1;
+  --font-head: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf;
+    --good: #5fd88a; --good-bg: #173a27; --warn: #f0b84a; --warn-bg: #3d2f10; --bad: #ff7f76; --bad-bg: #44201d;
+    --off-bg: #202b33; --log-bg: #0a1014; --log-fg: #a9bbc6; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf;
+  --good: #5fd88a; --good-bg: #173a27; --warn: #f0b84a; --warn-bg: #3d2f10; --bad: #ff7f76; --bad-bg: #44201d;
+  --off-bg: #202b33; --log-bg: #0a1014; --log-fg: #a9bbc6; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; }
+h1, h2 { font-family: var(--font-head); margin: 0; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+h1 { font-size: 26px; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin-top: 2px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+button, select, input[type=text] { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; }
+button { cursor: pointer; font-weight: 500; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 920px) { main { grid-template-columns: minmax(0, 1fr); } }
+.scene { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.scene svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.cap { color: var(--muted); font-size: 12px; padding: 8px 4px 0; }
+.side { display: grid; gap: 12px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.card h2 { font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pin { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-weight: 400; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row > * { min-width: 0; }
+.kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kv div { background: var(--off-bg); border-radius: 6px; padding: 7px 9px; }
+.kv small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.kv b { font-family: var(--font-mono); font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--off-bg); color: var(--muted); }
+.chip.good { background: var(--good-bg); color: var(--good); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.lbl { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.bars { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; font-size: 12px; }
+.seg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.seg i { height: 10px; border-radius: 2px; background: var(--off-bg); }
+.seg i.on { background: var(--accent); }
+.serial { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; }
+.serial h2 { font-size: 15px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+#log { background: var(--log-bg); color: var(--log-fg); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; height: 190px; overflow: auto; border-radius: 6px; padding: 8px 10px; white-space: pre; }
+#log .t { color: #6b7d89; }
+#log .sl { color: #f2c75c; } #log .pk { color: #6fd0c6; } #log .tr { color: #8fb7ff; } #log .er { color: #ff8f86; }
+form { display: flex; gap: 8px; }
+form input { flex: 1; font-family: var(--font-mono); min-width: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Terserah Smart City</h1>
+      <div class="sub">Team B5BC8 · Arduino Uno R3 prototype · the control logic below is the same as <code>smart_city.ino</code></div>
+    </div>
+    <div class="bar">
+      <label for="speed">Speed</label>
+      <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="10">10×</option></select>
+      <button id="pause" aria-pressed="false">Pause</button>
+      <button id="reboot">Reboot Arduino</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="scene" aria-label="Top view of the prototype board">
+      <svg id="scene" viewBox="0 0 800 500" role="img" aria-label="Miniature city with a streetlight, a parking slot and a crossroad with traffic lights">
+        <defs>
+          <radialGradient id="glow"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".95"/><stop offset=".55" stop-color="#ffd35c" stop-opacity=".35"/><stop offset="1" stop-color="#ffd35c" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect id="ground" width="800" height="500" fill="#b0d0a0"/>
+        <!-- city blocks -->
+        <g fill="#8f9aa3" opacity=".9">
+          <rect x="30" y="30" width="120" height="120" rx="6"/><rect x="170" y="30" width="130" height="70" rx="6"/>
+          <rect x="500" y="30" width="130" height="120" rx="6"/><rect x="650" y="30" width="120" height="70" rx="6"/>
+        </g>
+        <g fill="#6f7b85" opacity=".9">
+          <rect x="45" y="45" width="40" height="30" rx="3"/><rect x="520" y="45" width="40" height="30" rx="3"/><rect x="190" y="44" width="50" height="26" rx="3"/>
+        </g>
+        <!-- roads -->
+        <rect id="roadH" x="0" y="200" width="800" height="100" fill="#3a4049"/>
+        <rect id="roadV" x="350" y="0" width="100" height="500" fill="#3a4049"/>
+        <rect id="cross" x="350" y="200" width="100" height="100" fill="#3a4049"/>
+        <g stroke="#e8e8e8" stroke-width="2" stroke-dasharray="14 12" opacity=".55">
+          <line x1="0" y1="250" x2="350" y2="250"/><line x1="450" y1="250" x2="800" y2="250"/>
+          <line x1="400" y1="0" x2="400" y2="200"/><line x1="400" y1="300" x2="400" y2="500"/>
+        </g>
+        <line x1="344" y1="205" x2="344" y2="295" stroke="#fff" stroke-width="4" opacity=".8"/>
+        <line x1="355" y1="194" x2="445" y2="194" stroke="#fff" stroke-width="4" opacity=".8"/>
+        <!-- sidewalk -->
+        <rect x="20" y="330" width="290" height="22" rx="4" fill="#9aa4ac" opacity=".7"/>
+        <!-- streetlight module -->
+        <circle id="lampGlow" cx="190" cy="395" r="130" fill="url(#glow)" opacity="0"/>
+        <rect x="186" y="360" width="8" height="40" fill="#59636b"/>
+        <circle id="bulb" cx="190" cy="356" r="12" fill="#59636b" stroke="#2b3138" stroke-width="2"/>
+        <rect x="150" y="372" width="18" height="12" rx="2" fill="#2a8f86"/><text x="159" y="381" font-size="8" fill="#fff" text-anchor="middle" font-family="monospace">LDR</text>
+        <rect x="212" y="372" width="18" height="12" rx="2" fill="#c9793a"/><text x="221" y="381" font-size="8" fill="#fff" text-anchor="middle" font-family="monospace">PIR</text>
+        <g id="person" opacity="0"><circle r="7" fill="#f4f1ea" stroke="#2b3138" stroke-width="2"/></g>
+        <text x="30" y="470" font-size="13" font-family="Space Grotesk, sans-serif" font-weight="700" fill="#fff" opacity=".85">STREETLIGHT · LDR + PIR → LED D8</text>
+        <!-- parking module -->
+        <rect x="540" y="340" width="120" height="100" rx="4" fill="#4a525b" stroke="#f1f1f1" stroke-width="3"/>
+        <text x="600" y="400" font-size="34" font-family="Space Grotesk, sans-serif" font-weight="700" text-anchor="middle" fill="#f1f1f1" opacity=".35">P</text>
+        <rect x="585" y="322" width="30" height="12" rx="2" fill="#2a8f86"/><text x="600" y="331" font-size="8" fill="#fff" text-anchor="middle" font-family="monospace">SR04</text>
+        <polygon id="pkBeam" points="592,334 608,334 640,436 560,436" fill="#7fe3d9" opacity="0"/>
+        <rect id="pkCar" x="560" y="350" width="80" height="80" rx="10" fill="#d8504b" opacity="0"/>
+        <circle id="pkG" cx="680" cy="355" r="9" fill="#243026"/><circle id="pkR" cx="680" cy="385" r="9" fill="#302424"/>
+        <text x="540" y="470" font-size="13" font-family="Space Grotesk, sans-serif" font-weight="700" fill="#fff" opacity=".85">SMART PARKING · SR04 → LED D5/D6</text>
+        <!-- traffic sensors -->
+        <rect x="296" y="304" width="26" height="12" rx="2" fill="#2a8f86"/><text x="309" y="313" font-size="8" fill="#fff" text-anchor="middle" font-family="monospace">SR04</text>
+        <polygon id="beamA" points="309,304 322,304 336,262 330,252" fill="#7fe3d9" opacity="0"/>
+        <rect x="330" y="140" width="26" height="12" rx="2" fill="#2a8f86"/><text x="343" y="149" font-size="8" fill="#fff" text-anchor="middle" font-family="monospace">SR04</text>
+        <polygon id="beamB" points="343,152 356,152 392,184 378,190" fill="#7fe3d9" opacity="0"/>
+        <!-- signal heads -->
+        <g transform="translate(300,150)"><rect x="-12" y="-6" width="24" height="64" rx="5" fill="#1d2228"/>
+          <circle id="aR" cx="0" cy="8" r="7" fill="#3a3f4a"/><circle id="aY" cx="0" cy="26" r="7" fill="#3a3f4a"/><circle id="aG" cx="0" cy="44" r="7" fill="#3a3f4a"/></g>
+        <g transform="translate(470,120)"><rect x="-12" y="-6" width="24" height="64" rx="5" fill="#1d2228"/>
+          <circle id="bR" cx="0" cy="8" r="7" fill="#3a3f4a"/><circle id="bY" cx="0" cy="26" r="7" fill="#3a3f4a"/><circle id="bG" cx="0" cy="44" r="7" fill="#3a3f4a"/></g>
+        <text x="20" y="196" font-size="13" font-family="Space Grotesk, sans-serif" font-weight="700" fill="#fff" opacity=".9">A →</text>
+        <text x="455" y="30" font-size="13" font-family="Space Grotesk, sans-serif" font-weight="700" fill="#fff" opacity=".9">B ↓</text>
+        <g id="cars"></g>
+      </svg>
+      <div class="cap">Top view of the miniature city you will build: the lamp, the parking bay and the crossroad each have their own sensors and LEDs on the Uno. Cars in the picture stand in for a hand or a small block in front of each sensor.</div>
+    </section>
+
+    <div class="side">
+      <section class="card" aria-labelledby="h-sl">
+        <h2 id="h-sl">Smart streetlight <span class="pin">A0 · D2 · D8</span></h2>
+        <div>
+          <div class="lbl"><label for="ldr">Ambient light (LDR reading)</label><span id="ldrOut">520</span></div>
+          <input type="range" id="ldr" min="0" max="1023" value="520">
+          <div class="lbl"><span>night</span><span>day</span></div>
+        </div>
+        <div class="row">
+          <button id="walk">Person walks by</button>
+          <button id="hold" aria-pressed="false">Hold motion (stuck PIR test)</button>
+        </div>
+        <div class="kv">
+          <div><small>Dark</small><b id="slDark">–</b></div>
+          <div><small>Light</small><b id="slLed">–</b></div>
+          <div><small>Hold left</small><b id="slHold">–</b></div>
+        </div>
+        <div class="row"><span id="slWarm" class="chip">PIR ready</span><span id="slFault" class="chip">PIR ok</span><span class="chip" id="slT">T=300</span></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-pk">
+        <h2 id="h-pk">Smart parking <span class="pin">D3 · D4 · D5 · D6</span></h2>
+        <div class="row"><button id="car" aria-pressed="false">Park a car</button></div>
+        <div class="kv">
+          <div><small>Distance</small><b id="pkDist">–</b></div>
+          <div><small>State</small><b id="pkState">–</b></div>
+          <div><small>Confirm</small><b id="pkConf">–</b></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-tr">
+        <h2 id="h-tr">Smart traffic light <span class="pin">D9–D12 · A1–A5 · D7</span></h2>
+        <div class="row">
+          <label for="preset" class="pin">Traffic</label>
+          <select id="preset">
+            <option value="0,0">Empty</option>
+            <option value="12,12" selected>Balanced</option>
+            <option value="40,0">A rush, B empty</option>
+            <option value="0,40">B rush, A empty</option>
+            <option value="40,40">Both rush (tie)</option>
+          </select>
+          <button id="addA">+ car A</button><button id="addB">+ car B</button>
+        </div>
+        <div class="kv">
+          <div><small>Phase</small><b id="trPhase">–</b></div>
+          <div><small>Left</small><b id="trLeft">–</b></div>
+          <div><small>Green</small><b id="trLen">–</b></div>
+        </div>
+        <div class="bars">
+          <span>A</span><div class="seg" id="segA"></div><b id="scA">0/10</b>
+          <span>B</span><div class="seg" id="segB"></div><b id="scB">0/10</b>
+        </div>
+        <div class="row"><span id="trExt" class="chip">standard timing</span><span class="pin">queue A <b id="qA">0</b> · B <b id="qB">0</b></span></div>
+      </section>
+    </div>
+  </main>
+
+  <section class="serial" aria-labelledby="h-se">
+    <h2 id="h-se">Serial stream <span class="pin">9600 baud · what dashboard.py reads</span></h2>
+    <div id="log" role="log" aria-live="off"></div>
+    <form id="cmdForm"><label for="cmd" class="pin" style="align-self:center">Send</label><input type="text" id="cmd" placeholder="T=350  (dark threshold, 50 to 900)" autocomplete="off"><button>Send</button></form>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  // ---- constants copied from smart_city.ino ----
+  var K = { PIR_WARMUP: 30000, HOLD: 10000, PIR_STUCK: 60000, PK_OCC: 15, PK_FREE: 20, PK_CONFIRM: 3,
+    DETECT: 10, WINDOW: 10, LEAD: 3, BASE: 10000, EXT: 5000, YELLOW: 2000, HEART: 1000 };
+  var PHASES = ["A_GREEN", "A_YELLOW", "B_GREEN", "B_YELLOW"];
+
+  // ---- user inputs (the physical world) ----
+  var inp = { ldr: 520, walkUntil: 0, held: false, car: false, qA: 0, qB: 0, rateA: 12, rateB: 12 };
+  var movers = [], dischA = 1400, dischB = 1400;
+  var S, now, paused = false, speed = 2, logLines = [];
+
+  function boot(startNow) {
+    now = startNow;
+    S = { darkOn: 300, darkOff: 400, isDark: false, stlOn: false, pirFault: false, lastMotion: null,
+      pirHighSince: 0, pirWasHigh: false, ldrValue: 0, parkOcc: false, parkCount: 0, parkDist: -1,
+      phase: 0, phaseStart: startNow, greenLen: K.BASE, extended: false,
+      winA: new Array(K.WINDOW).fill(false), winB: new Array(K.WINDOW).fill(false), winIdx: 0,
+      distA: -1, distB: -1, lastSense: 0, slot: 0, lastHeartbeat: 0, lastSL: "", lastPK: "", lastTR: "" };
+    movers = []; inp.qA = 0; inp.qB = 0;
+    say("BOOT,smart_city_v1", "");
+  }
+
+  // ---- sensor interface (what each HC-SR04 would measure) ----
+  function distParking() { return inp.car ? 9 : 60; }
+  function distTraffic(q) { return q > 0 ? 8 : 12; }   // overhead sensor: car roof ~8 cm, empty road ~12 cm
+  function count(w) { var c = 0; for (var i = 0; i < w.length; i++) if (w[i]) c++; return c; }
+
+  // ---- module 1: streetlight ----
+  function pirNow(t) { return inp.held || t < inp.walkUntil; }
+  function updateStreetlight(t) {
+    S.ldrValue = inp.ldr;
+    if (!S.isDark && S.ldrValue < S.darkOn) S.isDark = true;
+    if (S.isDark && S.ldrValue > S.darkOff) S.isDark = false;
+    var pir = pirNow(t);
+    if (t < K.PIR_WARMUP) pir = false;
+    if (pir) {
+      if (!S.pirWasHigh) S.pirHighSince = t;
+      S.pirWasHigh = true;
+      if (t - S.pirHighSince > K.PIR_STUCK) S.pirFault = true;
+      S.lastMotion = t;
+    } else { S.pirWasHigh = false; S.pirFault = false; }
+    var recent = S.lastMotion !== null && (t - S.lastMotion < K.HOLD);
+    S.stlOn = S.isDark && recent && !S.pirFault;
+  }
+  // ---- module 2: parking ----
+  function updateParking() {
+    S.parkDist = distParking();
+    var want;
+    if (S.parkDist < 0) want = false;
+    else if (S.parkDist < K.PK_OCC) want = true;
+    else if (S.parkDist >= K.PK_FREE) want = false;
+    else want = S.parkOcc;
+    if (want !== S.parkOcc) { S.parkCount++; if (S.parkCount >= K.PK_CONFIRM) { S.parkOcc = want; S.parkCount = 0; } }
+    else S.parkCount = 0;
+  }
+  // ---- module 3: traffic ----
+  function sampleTraffic(isA) {
+    if (isA) { S.distA = distTraffic(inp.qA); S.winA[S.winIdx] = S.distA >= 2 && S.distA <= K.DETECT; }
+    else { S.distB = distTraffic(inp.qB); S.winB[S.winIdx] = S.distB >= 2 && S.distB <= K.DETECT; S.winIdx = (S.winIdx + 1) % K.WINDOW; }
+  }
+  function changePhase(p, t) {
+    S.phase = p; S.phaseStart = t;
+    if (p === 0 || p === 2) { S.greenLen = K.BASE; S.extended = false; }
+  }
+  function updateTraffic(t) {
+    var el = t - S.phaseStart, a = count(S.winA), b = count(S.winB);
+    if (S.phase === 0) {
+      if (el >= S.greenLen) { if (!S.extended && a - b >= K.LEAD) { S.greenLen = K.BASE + K.EXT; S.extended = true; } else changePhase(1, t); }
+    } else if (S.phase === 1) { if (el >= K.YELLOW) changePhase(2, t); }
+    else if (S.phase === 2) {
+      if (el >= S.greenLen) { if (!S.extended && b - a >= K.LEAD) { S.greenLen = K.BASE + K.EXT; S.extended = true; } else changePhase(3, t); }
+    } else { if (el >= K.YELLOW) changePhase(0, t); }
+  }
+
+  // ---- serial reporting (same lines as the firmware) ----
+  function say(text, cls) {
+    var s = (now / 1000).toFixed(1); while (s.length < 6) s = " " + s;
+    logLines.push('<span class="t">' + s + 's</span>  <span class="' + (cls || "") + '">' + text + "</span>");
+    if (logLines.length > 80) logLines.shift();
+    logDirty = true;
+  }
+  var logDirty = true;
+  function report(t) {
+    var sl = "SL,ldr=" + S.ldrValue + ",dark=" + (S.isDark ? 1 : 0) + ",led=" + (S.stlOn ? 1 : 0) + ",fault=" + (S.pirFault ? 1 : 0);
+    var pk = "PK,dist=" + S.parkDist + ",state=" + (S.parkOcc ? "OCC" : "FREE");
+    var tr = "TR,phase=" + PHASES[S.phase] + ",a=" + count(S.winA) + ",b=" + count(S.winB) + ",ext=" + (S.extended ? 1 : 0);
+    var beat = t - S.lastHeartbeat >= K.HEART;
+    if (beat || sl !== S.lastSL) { say(sl, "sl"); S.lastSL = sl; }
+    if (beat || pk !== S.lastPK) { say(pk, "pk"); S.lastPK = pk; }
+    if (beat || tr !== S.lastTR) { say(tr, "tr"); S.lastTR = tr; }
+    if (beat) S.lastHeartbeat = t;
+  }
+
+  // ---- the Arduino loop() ----
+  function loopOnce(t) {
+    updateStreetlight(t);
+    if (t - S.lastSense >= 60) {
+      S.lastSense = t;
+      if (S.slot === 0) sampleTraffic(true); else if (S.slot === 1) sampleTraffic(false); else updateParking();
+      S.slot = (S.slot + 1) % 3;
+    }
+    updateTraffic(t);
+    report(t);
+  }
+
+  // ---- the world around the Arduino: cars arrive, wait, and cross on green ----
+  function world(dt) {
+    var pA = inp.rateA / 60 / 1000 * dt, pB = inp.rateB / 60 / 1000 * dt;
+    if (Math.random() < pA && inp.qA < 8) inp.qA++;
+    if (Math.random() < pB && inp.qB < 8) inp.qB++;
+    dischA = Math.min(dischA + dt, 1400); dischB = Math.min(dischB + dt, 1400);
+    if (S.phase === 0 && inp.qA > 0 && dischA >= 1400) { inp.qA--; dischA = 0; movers.push({ d: "A", t0: now }); }
+    if (S.phase === 2 && inp.qB > 0 && dischB >= 1400) { inp.qB--; dischB = 0; movers.push({ d: "B", t0: now }); }
+    movers = movers.filter(function (m) { return now - m.t0 < 5600; });
+  }
+
+  // ---- drawing ----
+  function lerp(a, b, t) { return Math.round(a + (b - a) * t); }
+  function mix(c1, c2, t) { return "rgb(" + lerp(c1[0], c2[0], t) + "," + lerp(c1[1], c2[1], t) + "," + lerp(c1[2], c2[2], t) + ")"; }
+  var CAR_COLORS = ["#d8504b", "#4b8fd8", "#e0b640", "#8a6bd1", "#3fae7a", "#e07a3a", "#c8ccd1", "#2f9fb3"];
+  function carRect(x, y, w, h, i) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="' + CAR_COLORS[i % 8] + '" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>'; }
+  function lamp(id, on, color) { $(id).setAttribute("fill", on ? color : "#3a3f4a"); }
+
+  function drawScene() {
+    var lt = inp.ldr / 1023;
+    $("ground").setAttribute("fill", mix([14, 22, 38], [176, 208, 160], lt));
+    var asph = mix([26, 30, 38], [92, 98, 108], lt);
+    $("roadH").setAttribute("fill", asph); $("roadV").setAttribute("fill", asph); $("cross").setAttribute("fill", asph);
+    $("lampGlow").setAttribute("opacity", S.stlOn ? "1" : "0");
+    $("bulb").setAttribute("fill", S.stlOn ? "#ffe27a" : "#59636b");
+    // person
+    var per = $("person"), walking = now < inp.walkUntil && !inp.held;
+    if (inp.held) { per.setAttribute("transform", "translate(222,345)"); per.setAttribute("opacity", "1"); }
+    else if (walking) { var f = 1 - (inp.walkUntil - now) / 3000; per.setAttribute("transform", "translate(" + (60 + f * 240) + ",341)"); per.setAttribute("opacity", "1"); }
+    else per.setAttribute("opacity", "0");
+    // parking
+    $("pkCar").setAttribute("opacity", inp.car ? "1" : "0");
+    $("pkBeam").setAttribute("opacity", inp.car ? ".35" : ".12");
+    $("pkG").setAttribute("fill", S.parkOcc ? "#243026" : "#38d66b");
+    $("pkR").setAttribute("fill", S.parkOcc ? "#ff4d4d" : "#302424");
+    // signals
+    var aG = S.phase === 0, aY = S.phase === 1, bG = S.phase === 2, bY = S.phase === 3;
+    lamp("aR", !aG && !aY, "#ff4d4d"); lamp("aY", aY, "#ffc233"); lamp("aG", aG, "#38d66b");
+    lamp("bR", !bG && !bY, "#ff4d4d"); lamp("bY", bY, "#ffc233"); lamp("bG", bG, "#38d66b");
+    $("beamA").setAttribute("opacity", inp.qA > 0 ? ".6" : ".12");
+    $("beamB").setAttribute("opacity", inp.qB > 0 ? ".6" : ".12");
+    // cars
+    var h = "", i, m, age;
+    for (i = 0; i < inp.qA; i++) h += carRect(300 - i * 36, 257, 30, 17, i);
+    for (i = 0; i < inp.qB; i++) h += carRect(377, 150 - i * 36 + 20, 17, 30, i + 3);
+    for (i = 0; i < movers.length; i++) {
+      m = movers[i]; age = (now - m.t0) / 1000;
+      if (m.d === "A") h += carRect(330 + age * 110, 257, 30, 17, i);
+      else h += carRect(377, 170 + age * 110, 17, 30, i + 3);
+    }
+    $("cars").innerHTML = h;
+  }
+
+  function chip(el, text, cls) { el.textContent = text; el.className = "chip" + (cls ? " " + cls : ""); }
+  function seg(id, n) { var h = ""; for (var i = 0; i < K.WINDOW; i++) h += '<i class="' + (i < n ? "on" : "") + '"></i>'; $(id).innerHTML = h; }
+  function secs(ms) { return Math.max(0, ms / 1000).toFixed(1) + " s"; }
+
+  function drawPanels() {
+    $("ldrOut").textContent = inp.ldr;
+    $("slDark").textContent = S.isDark ? "yes" : "no";
+    $("slLed").textContent = S.stlOn ? "ON" : "OFF";
+    $("slHold").textContent = (S.lastMotion !== null && S.stlOn) ? secs(K.HOLD - (now - S.lastMotion)) : "–";
+    chip($("slWarm"), now < K.PIR_WARMUP ? "PIR warming up " + secs(K.PIR_WARMUP - now) : "PIR ready", now < K.PIR_WARMUP ? "warn" : "good");
+    chip($("slFault"), S.pirFault ? "PIR stuck HIGH → light forced OFF" : "PIR ok", S.pirFault ? "bad" : "");
+    $("slT").textContent = "T=" + S.darkOn + " / " + S.darkOff;
+    $("pkDist").textContent = S.parkDist + " cm";
+    $("pkState").textContent = S.parkOcc ? "OCC" : "FREE";
+    $("pkConf").textContent = S.parkCount + "/" + K.PK_CONFIRM;
+    var el = now - S.phaseStart, g = S.phase === 0 || S.phase === 2;
+    $("trPhase").textContent = PHASES[S.phase].replace("_", " ");
+    $("trLeft").textContent = secs((g ? S.greenLen : K.YELLOW) - el);
+    $("trLen").textContent = (S.greenLen / 1000) + " s";
+    var a = count(S.winA), b = count(S.winB);
+    seg("segA", a); seg("segB", b);
+    $("scA").textContent = a + "/10"; $("scB").textContent = b + "/10";
+    chip($("trExt"), S.extended ? "green extended +5 s" : "standard timing", S.extended ? "good" : "");
+    $("qA").textContent = inp.qA; $("qB").textContent = inp.qB;
+    if (logDirty) {
+      var lg = $("log"), stick = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 8;
+      lg.innerHTML = logLines.join("\n"); if (stick) lg.scrollTop = lg.scrollHeight; logDirty = false;
+    }
+  }
+
+  // ---- main loop ----
+  var last = performance.now();
+  function frame(ts) {
+    var real = Math.min(100, ts - last); last = ts;
+    if (!paused) {
+      var simMs = real * speed, steps = Math.max(1, Math.round(simMs / 10)), dt = simMs / steps;
+      for (var i = 0; i < steps; i++) { now += dt; world(dt); loopOnce(now); }
+    }
+    drawScene(); drawPanels();
+    requestAnimationFrame(frame);
+  }
+
+  // ---- controls ----
+  $("ldr").addEventListener("input", function (e) { inp.ldr = +e.target.value; });
+  $("walk").addEventListener("click", function () { inp.walkUntil = now + 3000; });
+  $("hold").addEventListener("click", function (e) { inp.held = !inp.held; e.currentTarget.setAttribute("aria-pressed", inp.held); });
+  $("car").addEventListener("click", function (e) { inp.car = !inp.car; e.currentTarget.setAttribute("aria-pressed", inp.car); e.currentTarget.textContent = inp.car ? "Car leaves" : "Park a car"; });
+  $("preset").addEventListener("change", function (e) { var p = e.target.value.split(","); inp.rateA = +p[0]; inp.rateB = +p[1]; });
+  $("addA").addEventListener("click", function () { if (inp.qA < 8) inp.qA++; });
+  $("addB").addEventListener("click", function () { if (inp.qB < 8) inp.qB++; });
+  $("speed").addEventListener("change", function (e) { speed = +e.target.value; });
+  $("pause").addEventListener("click", function (e) { paused = !paused; e.currentTarget.setAttribute("aria-pressed", paused); e.currentTarget.textContent = paused ? "Resume" : "Pause"; });
+  $("reboot").addEventListener("click", function () { boot(0); });
+  $("cmdForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("cmd").value.trim(); $("cmd").value = ""; if (!v) return;
+    say("&gt; " + v.replace(/</g, "&lt;"), "");
+    if (v.indexOf("T=") === 0) {
+      var m = /^\s*([+-]?\d+)/.exec(v.slice(2)), n = m ? parseInt(m[1], 10) : 0;
+      if (n >= 50 && n <= 900) { S.darkOn = n; S.darkOff = n + 100; say("ACK,T=" + n, ""); }
+      else say("ERR,T range 50-900", "er");
+    }
+  });
+
+  boot(31000);
+  inp.rateA = 12; inp.rateB = 12;
+  requestAnimationFrame(frame);
+})();
+</script>
