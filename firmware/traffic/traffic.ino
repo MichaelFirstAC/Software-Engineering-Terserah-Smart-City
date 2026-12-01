@@ -3,7 +3,7 @@
   Team B5BC8 "Terserah" - COMP6100001 Software Engineering
 
   This board runs:
-    3. Smart traffic light: overhead ultrasonic A (SIG D9) + B (SIG D11)  [4-pin: D9/D10, D11/D12]
+    3. Smart traffic light: overhead HC-SR04 A (D9/D10) + B (D11/D12)
                             -> direction A R/Y/G (A1/A2/A3), direction B R/Y/G (A4/A5/D7)
   Node 1 (streetlight_parking.ino) runs the streetlight and parking on a second Uno.
   Both boards report to the same Python dashboard over their own USB cable (9600 baud).
@@ -11,21 +11,9 @@
   Fail-safe default: standard timing (no extension) when readings are invalid.
 */
 
-// ---------------- Sensor type ----------------
-// Ultrasonic sensor type:
-//   1 = 3-pin Parallax PING))) (GND, 5V, SIG) - the default "Ultrasonic Distance Sensor" in Tinkercad
-//   0 = 4-pin HC-SR04 (VCC, TRIG, ECHO, GND)
-// With the 3-pin sensor, SIG is used for both trigger and echo, so TRIG and ECHO are the same pin.
-#define USE_PING 1
-
 // ---------------- Pins ----------------
-#if USE_PING
-const uint8_t TA_TRIG = 9,  TA_ECHO = 9;    // lane A sensor SIG on D9
-const uint8_t TB_TRIG = 11, TB_ECHO = 11;   // lane B sensor SIG on D11
-#else
-const uint8_t TA_TRIG = 9,  TA_ECHO = 10;   // lane A sensor TRIG D9, ECHO D10
-const uint8_t TB_TRIG = 11, TB_ECHO = 12;   // lane B sensor TRIG D11, ECHO D12
-#endif
+const uint8_t TA_TRIG = 9,  TA_ECHO = 10;   // direction A sensor
+const uint8_t TB_TRIG = 11, TB_ECHO = 12;   // direction B sensor
 const uint8_t A_R = A1, A_Y = A2, A_G = A3; // direction A lights
 const uint8_t B_R = A4, B_Y = A5, B_G = 7;  // direction B lights
 
@@ -63,13 +51,11 @@ unsigned long lastHeartbeat = 0;
 // Sensor interface helpers
 // =====================================================
 int readCm(uint8_t trig, uint8_t echo) {
-  pinMode(trig, OUTPUT);
   digitalWrite(trig, LOW);
   delayMicroseconds(2);
   digitalWrite(trig, HIGH);
-  delayMicroseconds(USE_PING ? 5 : 10);
+  delayMicroseconds(10);
   digitalWrite(trig, LOW);
-  pinMode(echo, INPUT);                            // 3-pin: switch SIG to listen for the echo
   unsigned long d = pulseIn(echo, HIGH, 12000UL);  // ~2 m max
   if (d == 0) return -1;                           // invalid / no echo
   return (int)(d / 58UL);

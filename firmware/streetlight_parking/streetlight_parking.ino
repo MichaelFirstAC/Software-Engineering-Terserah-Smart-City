@@ -4,31 +4,19 @@
 
   This board runs:
     1. Smart streetlight : LDR (A0) + PIR (D2) -> lamp LED (D8)
-    2. Smart parking     : ultrasonic SIG D3 (4-pin: D3/D4) -> green LED (D5) / red LED (D6)
+    2. Smart parking     : HC-SR04 (D3/D4)     -> green LED (D5) / red LED (D6)
   Node 2 (traffic.ino) runs the traffic light on a second Uno.
   Both boards report to the same Python dashboard over their own USB cable (9600 baud).
 
   Fail-safe defaults: light OFF, parking FREE.
 */
 
-// ---------------- Sensor type ----------------
-// Ultrasonic sensor type:
-//   1 = 3-pin Parallax PING))) (GND, 5V, SIG) - the default "Ultrasonic Distance Sensor" in Tinkercad
-//   0 = 4-pin HC-SR04 (VCC, TRIG, ECHO, GND)
-// With the 3-pin sensor, SIG is used for both trigger and echo, so TRIG and ECHO are the same pin.
-#define USE_PING 1
-
 // ---------------- Pins ----------------
 const uint8_t PIN_LDR     = A0;
 const uint8_t PIN_PIR     = 2;
 const uint8_t PIN_STL_LED = 8;
 
-#if USE_PING
-const uint8_t PK_TRIG = 3, PK_ECHO = 3;   // 3-pin sensor: SIG on D3
-#else
-const uint8_t PK_TRIG = 3, PK_ECHO = 4;   // 4-pin sensor: TRIG D3, ECHO D4
-#endif
-const uint8_t PK_GREEN = 5, PK_RED = 6;
+const uint8_t PK_TRIG = 3, PK_ECHO = 4, PK_GREEN = 5, PK_RED = 6;
 
 // ---------------- Tunable constants ----------------
 // Streetlight
@@ -68,13 +56,11 @@ unsigned long lastHeartbeat = 0;
 // Sensor interface helper
 // =====================================================
 int readCm(uint8_t trig, uint8_t echo) {
-  pinMode(trig, OUTPUT);
   digitalWrite(trig, LOW);
   delayMicroseconds(2);
   digitalWrite(trig, HIGH);
-  delayMicroseconds(USE_PING ? 5 : 10);
+  delayMicroseconds(10);
   digitalWrite(trig, LOW);
-  pinMode(echo, INPUT);                            // 3-pin: switch SIG to listen for the echo
   unsigned long d = pulseIn(echo, HIGH, 12000UL);  // ~2 m max
   if (d == 0) return -1;                           // invalid / no echo
   return (int)(d / 58UL);
