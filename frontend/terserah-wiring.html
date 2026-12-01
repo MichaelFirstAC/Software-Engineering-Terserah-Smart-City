@@ -1,0 +1,222 @@
+<title>Terserah Wiring Diagram</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout concept: the Uno on the left, every used pin on its own row, one straight wire per row to its part,
+   so no wire ever crosses another. Wire colour = module. Parts and build notes sit under the diagram. */
+:root {
+  --bg: #eef1f3; --panel: #ffffff; --fg: #121b22; --muted: #5a6772; --line: #d5dce1;
+  --accent: #0b7a75; --uno: #14636b; --uno-fg: #eaf7f6; --part: #f4f7f8; --part-line: #aab6bf;
+  --sl: #c77d00; --pk: #0d8f82; --tr: #2f6fe0; --pwr: #d23a31; --gnd: #5a6772;
+  --font-head: "Space Grotesk", system-ui, sans-serif; --font-body: "Inter", system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf;
+    --uno: #1b7f89; --uno-fg: #eaf7f6; --part: #1d2830; --part-line: #425564;
+    --sl: #f0b030; --pk: #3cc9bf; --tr: #6b9cff; --pwr: #ff6a5f; --gnd: #8a99a5; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf;
+  --uno: #1b7f89; --uno-fg: #eaf7f6; --part: #1d2830; --part-line: #425564;
+  --sl: #f0b030; --pk: #3cc9bf; --tr: #6b9cff; --pwr: #ff6a5f; --gnd: #8a99a5; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-block: 22px 44px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+h1, h2 { font-family: var(--font-head); margin: 0; }
+h1 { font-size: 26px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin-bottom: 8px; }
+.sub { color: var(--muted); }
+.key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; }
+.key span { display: inline-flex; align-items: center; gap: 7px; }
+.key i { width: 22px; height: 4px; border-radius: 2px; display: inline-block; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.scroll { overflow-x: auto; }
+svg { display: block; width: 100%; min-width: 760px; height: auto; }
+svg text { font-family: var(--font-body); fill: var(--fg); }
+svg .mono { font-family: var(--font-mono); }
+svg .mut { fill: var(--muted); }
+svg .pin { fill: var(--uno-fg); font-family: var(--font-mono); font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+td.n { font-family: var(--font-mono); white-space: nowrap; }
+ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+code { font-family: var(--font-mono); font-size: 12px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Terserah Wiring Diagram</h1>
+    <div class="sub">Two Arduino Uno R3 boards · 3 modules · every wire is one straight line from its pin to its part</div>
+    <div class="key">
+      <span><i style="background:var(--sl)"></i>Streetlight</span>
+      <span><i style="background:var(--pk)"></i>Parking</span>
+      <span><i style="background:var(--tr)"></i>Traffic light</span>
+      <span><i style="background:var(--pwr)"></i>5V</span>
+      <span><i style="background:var(--gnd)"></i>GND</span>
+    </div>
+  </header>
+
+  <section class="panel scroll" aria-label="Wiring diagram"><svg id="dia" viewBox="0 0 1100 1170" role="img" aria-label="Wiring diagram of two Arduino Unos: board 1 with the PIR, LDR, parking sensor and three LEDs, board 2 with two traffic sensors and six LEDs"></svg></section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Parts list</h2>
+      <table>
+        <tr><th>Qty</th><th>Part</th><th>Used for</th></tr>
+        <tr><td class="n">2</td><td>Arduino Uno R3 + USB cable</td><td>#1 streetlight + parking, #2 traffic light</td></tr>
+        <tr><td class="n">3</td><td>HC-SR04 ultrasonic sensor</td><td>Parking, traffic A, traffic B</td></tr>
+        <tr><td class="n">1</td><td>PIR sensor (HC-SR501)</td><td>Streetlight motion</td></tr>
+        <tr><td class="n">1</td><td>LDR + 10 kΩ resistor</td><td>Streetlight darkness</td></tr>
+        <tr><td class="n">9</td><td>LEDs: 1 white or yellow, 3 red, 2 yellow, 3 green</td><td>Lamp, parking, two signal heads</td></tr>
+        <tr><td class="n">9</td><td>220 Ω resistors</td><td>One per LED</td></tr>
+        <tr><td class="n">2</td><td>Half-size breadboard (400 points) and jumper wires</td><td>One per Uno, each with its own 5V and GND rails</td></tr>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>Build order</h2>
+      <ol>
+        <li>Give each Uno its own breadboard. Run that Uno's 5V and GND pins to its board's rails. Do not join the 5V of the two boards.</li>
+        <li>Uno #1, streetlight first: LDR divider on A0, PIR on D2, lamp LED on D8. Upload <code>streetlight_parking.ino</code> and test.</li>
+        <li>Uno #1, parking: one HC-SR04 on D3 and D4, then the green and red LEDs on D5 and D6.</li>
+        <li>Uno #2, traffic: two HC-SR04 on D9 to D12, then six LEDs on A1 to A5 and D7. Upload <code>traffic.ino</code>.</li>
+        <li>Every LED: long leg toward the Arduino pin through the 220 Ω resistor, short leg to GND.</li>
+      </ol>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Things that catch people out</h2>
+    <ol>
+      <li>The LDR divider must be 5V → LDR → A0 → 10 kΩ → GND. If it is the other way round, a brighter room reads lower and the streetlight logic inverts.</li>
+      <li>The PIR needs about 30 seconds to warm up after power. The sketch ignores it during that time.</li>
+      <li>Keep the Serial Monitor closed when <code>dashboard.py</code> runs; only one program can hold a USB port. Run the dashboard with both ports, e.g. <code>python dashboard.py COM3 COM8</code>.</li>
+      <li>On both boards D0 and D1 are the USB serial lines, so they stay empty. Uno #1 has D7, D9 to D13 and A1 to A5 spare; Uno #2 has D2 to D6, D8, D13 and A0 spare.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg", out = [];
+  function add(s) { out.push(s); }
+  function line(x1, y1, x2, y2, c, w) { add('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="' + (w || 3) + '" stroke-linecap="round"/>'); }
+  function text(x, y, t, cls, size, anchor, weight) {
+    add('<text x="' + x + '" y="' + y + '" class="' + (cls || "") + '" font-size="' + (size || 13) + '" text-anchor="' + (anchor || "start") + '"' + (weight ? ' font-weight="' + weight + '"' : "") + ">" + t + "</text>");
+  }
+  function box(x, y, w, h) { add('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="var(--part)" stroke="var(--part-line)" stroke-width="1.5"/>'); }
+  function gnd(x, y) {            // ground symbol hanging from (x,y)
+    line(x, y, x, y + 8, "var(--gnd)", 2);
+    line(x - 9, y + 8, x + 9, y + 8, "var(--gnd)", 2); line(x - 6, y + 12, x + 6, y + 12, "var(--gnd)", 2); line(x - 3, y + 16, x + 3, y + 16, "var(--gnd)", 2);
+  }
+  function v5(x, y, dir) {        // 5V tag; dir -1 = stub goes up
+    line(x, y, x, y + dir * 10, "var(--pwr)", 2);
+    text(x + 6, y + dir * 10 + (dir < 0 ? 4 : 10), "5V", "mono", 11, "start", 600);
+  }
+  var C = { sl: "var(--sl)", pk: "var(--pk)", tr: "var(--tr)" };
+  var X0 = 210, XC = 430;
+
+  // ---- two Arduino boards ----
+  function board(y1, y2, name, sub) {
+    add('<rect x="40" y="' + y1 + '" width="170" height="' + (y2 - y1) + '" rx="12" fill="var(--uno)"/>');
+    add('<rect x="62" y="' + (y1 - 32) + '" width="62" height="40" rx="4" fill="var(--part)" stroke="var(--part-line)" stroke-width="1.5"/>');
+    text(93, y1 - 8, "USB", "mut mono", 12, "middle");
+    text(136, y1 - 14, "to laptop", "mut", 11, "start");
+    var cy = (y1 + y2) / 2;
+    add('<text transform="translate(92 ' + cy + ') rotate(-90)" font-size="20" font-weight="700" text-anchor="middle" fill="var(--uno-fg)" style="font-family:Space Grotesk,sans-serif;letter-spacing:.1em">' + name + '</text>');
+    add('<text transform="translate(118 ' + cy + ') rotate(-90)" font-size="12" text-anchor="middle" fill="var(--uno-fg)" opacity=".8">' + sub + '</text>');
+  }
+  board(70, 530, "UNO #1", "streetlight + parking · streetlight_parking.ino");
+  board(630, 1110, "UNO #2", "traffic light · traffic.ino");
+
+  var rows = [
+    { pin: "D2",  y: 110, m: "sl", b: 1 }, { pin: "D3",  y: 160, m: "pk", b: 1 }, { pin: "D4",  y: 202, m: "pk", b: 1 },
+    { pin: "D5",  y: 254, m: "pk", b: 1 }, { pin: "D6",  y: 302, m: "pk", b: 1 }, { pin: "D8",  y: 350, m: "sl", b: 1 },
+    { pin: "A0",  y: 455, m: "sl", b: 1 },
+    { pin: "D9",  y: 670, m: "tr", b: 2 }, { pin: "D10", y: 712, m: "tr", b: 2 }, { pin: "D11", y: 764, m: "tr", b: 2 },
+    { pin: "D12", y: 806, m: "tr", b: 2 }, { pin: "D7",  y: 858, m: "tr", b: 2 }, { pin: "A1",  y: 906, m: "tr", b: 2 },
+    { pin: "A2",  y: 952, m: "tr", b: 2 }, { pin: "A3",  y: 998, m: "tr", b: 2 }, { pin: "A4",  y: 1044, m: "tr", b: 2 },
+    { pin: "A5",  y: 1090, m: "tr", b: 2 }
+  ];
+  rows.forEach(function (r) {
+    line(X0, r.y, XC, r.y, C[r.m], 3);
+    add('<circle cx="' + X0 + '" cy="' + r.y + '" r="5" fill="var(--uno-fg)"/>');
+    text(X0 - 12, r.y + 4, r.pin, "pin", 13, "end");
+  });
+  function Y(p) { for (var i = 0; i < rows.length; i++) if (rows[i].pin === p) return rows[i].y; }
+
+  text(60, 1150, "Each board's 5V and GND pins feed its own breadboard rails; every part marked 5V or GND connects to the rails of the board it belongs to.", "mut", 12, "start");
+
+  // ---- PIR ----
+  (function () {
+    var y = Y("D2"); box(XC, y - 22, 200, 44);
+    text(XC + 12, y - 2, "PIR sensor", "", 13, "start", 600); text(XC + 12, y + 14, "OUT pin · VCC 5V · GND", "mut", 11);
+    text(660, y - 2, "Motion in", "", 14, "start", 600); text(660, y + 16, "Streetlight · HIGH = someone is there", "mut", 12);
+  })();
+
+  // ---- HC-SR04 sensors ----
+  function sonar(p1, p2, title, sub, m) {
+    var y1 = Y(p1), y2 = Y(p2);
+    box(XC, y1 - 24, 200, y2 - y1 + 48);
+    text(XC + 12, y1 - 4, "TRIG", "mono", 11, "start", 600); text(XC + 12, y2 + 16, "ECHO", "mono", 11, "start", 600);
+    text(XC + 188, (y1 + y2) / 2 + 4, "HC-SR04", "", 13, "end", 600);
+    text(XC + 188, (y1 + y2) / 2 + 20, "VCC 5V · GND", "mut", 11, "end");
+    text(660, (y1 + y2) / 2 - 2, title, "", 14, "start", 600); text(660, (y1 + y2) / 2 + 16, sub, "mut", 12);
+  }
+  sonar("D3", "D4", "Parking slot sensor", "Parking · TRIG D3, ECHO D4", "pk");
+  sonar("D9", "D10", "Traffic sensor A", "Overhead, 12 cm above lane A stop line", "tr");
+  sonar("D11", "D12", "Traffic sensor B", "Overhead, 12 cm above lane B stop line", "tr");
+
+  // ---- LEDs ----
+  function led(pin, fill, title, sub) {
+    var y = Y(pin);
+    var pts = [];
+    for (var i = 0; i < 6; i++) pts.push((XC + 6 + i * 10) + "," + (y + (i % 2 ? 8 : -8)));
+    add('<polyline points="' + XC + "," + y + " " + pts.join(" ") + " " + (XC + 70) + "," + y + '" fill="none" stroke="var(--fg)" stroke-width="2"/>');
+    text(XC + 36, y - 14, "220 Ω", "mono mut", 10, "middle");
+    line(XC + 70, y, XC + 98, y, "var(--fg)", 2);
+    add('<polygon points="' + (XC + 98) + "," + (y - 11) + " " + (XC + 98) + "," + (y + 11) + " " + (XC + 122) + "," + y + '" fill="' + fill + '" stroke="var(--fg)" stroke-width="1.5"/>');
+    line(XC + 122, y - 11, XC + 122, y + 11, "var(--fg)", 2);
+    line(XC + 122, y, XC + 150, y, "var(--fg)", 2);
+    gnd(XC + 150, y);
+    text(660, y - 2, title, "", 14, "start", 600); text(660, y + 16, sub, "mut", 12);
+  }
+  led("D5", "#38c76b", "Parking LED · green", "FREE");
+  led("D6", "#ff4d4d", "Parking LED · red", "OCCUPIED");
+  led("D7", "#38c76b", "Traffic B · green", "Direction B may go");
+  led("D8", "#ffe27a", "Streetlight lamp (white or yellow)", "Dark AND motion, stays 10 s");
+  led("A1", "#ff4d4d", "Traffic A · red", "Direction A stops");
+  led("A2", "#ffc233", "Traffic A · yellow", "2 s between phases");
+  led("A3", "#38c76b", "Traffic A · green", "10 s, up to 15 s if A leads");
+  led("A4", "#ff4d4d", "Traffic B · red", "Direction B stops");
+  led("A5", "#ffc233", "Traffic B · yellow", "2 s between phases");
+
+  // ---- LDR divider on A0 ----
+  (function () {
+    var y = Y("A0"), nx = XC + 40;
+    line(XC, y, nx, y, C.sl, 3);
+    add('<circle cx="' + nx + '" cy="' + y + '" r="5" fill="var(--sl)"/>');
+    v5(nx, y - 70, -1);
+    line(nx, y - 70, nx, y - 50, "var(--pwr)", 2);
+    box(nx - 16, y - 50, 32, 34);          // LDR
+    add('<polyline points="' + (nx - 8) + "," + (y - 36) + " " + (nx - 4) + "," + (y - 28) + " " + nx + "," + (y - 36) + " " + (nx + 4) + "," + (y - 28) + " " + (nx + 8) + "," + (y - 36) + '" fill="none" stroke="var(--fg)" stroke-width="1.5"/>');
+    line(nx, y - 16, nx, y, "var(--sl)", 2);
+    text(nx + 26, y - 30, "LDR", "mono", 12, "start", 600);
+    line(nx, y, nx, y + 14, "var(--sl)", 2);
+    box(nx - 14, y + 14, 28, 38);          // 10k
+    text(nx + 26, y + 38, "10 kΩ", "mono", 12, "start", 600);
+    line(nx, y + 52, nx, y + 62, "var(--gnd)", 2); gnd(nx, y + 62);
+    text(660, y - 2, "Darkness in (divider)", "", 14, "start", 600);
+    text(660, y + 16, "5V → LDR → A0 → 10 kΩ → GND · brighter = higher number", "mut", 12);
+  })();
+
+  var svg = document.getElementById("dia");
+  svg.innerHTML = out.join("");
+})();
+</script>

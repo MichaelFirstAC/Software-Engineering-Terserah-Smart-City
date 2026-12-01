@@ -1,0 +1,339 @@
+<title>Terserah Smart City Kit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout concept: one project binder. A sticky tab strip switches between the interactive builds
+   (each loaded on demand in its own frame) and the written guides; Overview is the cover page. */
+:root {
+  --bg: #eef1f3; --panel: #ffffff; --fg: #121b22; --muted: #5a6772; --line: #d5dce1; --accent: #0b7a75; --accent-fg: #ffffff;
+  --tab-bg: rgba(238, 241, 243, .92); --code-bg: #0f171d; --code-fg: #c9d6de;
+  --sl: #c77d00; --pk: #0d8f82; --tr: #2f6fe0;
+  --font-head: "Space Grotesk", system-ui, sans-serif; --font-body: "Inter", system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf; --accent-fg: #06201e;
+    --tab-bg: rgba(14, 20, 25, .92); --code-bg: #0a1014; --code-fg: #c2d0d9; --sl: #f0b030; --pk: #3cc9bf; --tr: #6b9cff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf; --accent-fg: #06201e;
+  --tab-bg: rgba(14, 20, 25, .92); --code-bg: #0a1014; --code-fg: #c2d0d9; --sl: #f0b030; --pk: #3cc9bf; --tr: #6b9cff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; padding-block: 0 48px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--tab-bg); }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-head); margin: 0; text-wrap: balance; }
+header.top { padding-block: 24px 8px; }
+h1 { font-size: 30px; letter-spacing: -0.015em; }
+.lede { color: var(--muted); max-width: 70ch; margin: 4px 0 0; }
+nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--tab-bg); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding-block: 10px; scrollbar-width: none; }
+.tabs a { flex: none; text-decoration: none; color: var(--muted); font-weight: 500; padding: 7px 12px; border-radius: 7px; border: 1px solid transparent; white-space: nowrap; }
+.tabs a:hover { color: var(--fg); border-color: var(--line); }
+.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
+.tabs a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { padding-block: 20px 0; }
+section.view { display: grid; gap: 16px; }
+.frame { width: 100%; border: 0; display: block; min-height: 400px; background: var(--bg); }
+.loading { color: var(--muted); padding: 40px 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.card h2 { font-size: 18px; margin-bottom: 8px; }
+.card h3 { font-size: 15px; margin-bottom: 6px; }
+.card p { margin: 0 0 8px; max-width: 72ch; } .card p:last-child { margin-bottom: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.mod { border-top: 4px solid var(--c); }
+.mod .pins { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.mod ul, .card ul, .card ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 5px; }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+td.n, code, .mono { font-family: var(--font-mono); font-size: 13px; }
+.go { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .go { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.go a { display: grid; gap: 4px; text-decoration: none; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.go a:hover { border-color: var(--accent); }
+.go a b { font-family: var(--font-head); font-size: 16px; }
+.go a span { color: var(--muted); font-size: 13px; }
+pre.sketch { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 8px 0 0; }
+blockquote { margin: 8px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 8px 8px 0; }
+.codehead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+pre.code { margin: 0; background: var(--code-bg); color: var(--code-fg); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; padding: 14px; border-radius: 8px; overflow: auto; max-height: 560px; }
+.note { color: var(--muted); font-size: 13px; }
+</style>
+
+<div class="gut"><header class="top wrap">
+  <h1>Terserah Smart City Kit</h1>
+  <p class="lede">COMP6100001 Software Engineering · Team B5BC8 "Terserah" · two Arduino Uno R3 boards. Everything for the build in one place: the 3D model, a live simulator, the circuit, the breadboard layout, the build guide and the code.</p>
+</header></div>
+
+<nav class="gut"><div class="tabs wrap" id="tabs">
+  <a href="#overview">Overview</a>
+  <a href="#model-3d">3D model</a>
+  <a href="#simulator">Simulator</a>
+  <a href="#wiring">Wiring diagram</a>
+  <a href="#breadboard">Breadboard</a>
+  <a href="#build-guide">Build guide</a>
+  <a href="#code">Code</a>
+</div></nav>
+
+<main class="gut"><div class="wrap">
+
+  <!-- ===================== OVERVIEW ===================== -->
+  <section class="view" id="v-overview" data-view="overview">
+    <div class="card">
+      <h2>What we are building</h2>
+      <p>A table-top smart city on a 60 × 40 cm two-layer cardboard model. Two Arduino Unos share the work: Uno #1 runs the streetlight and parking, Uno #2 runs the traffic light. Each has its own breadboard and USB cable, and one Python dashboard on the laptop reads both boards and shows all three modules live. Each module follows the same path: sensor → decision logic → LEDs, with a safe default when a reading is bad (lamp off, bay free, standard light timing).</p>
+    </div>
+    <div class="grid3">
+      <div class="card mod" style="--c: var(--sl)">
+        <h2>Smart streetlight</h2>
+        <div class="pins">Uno #1 · LDR A0 · PIR D2 · lamp LED D8</div>
+        <ul>
+          <li>Lamp turns on only when it is dark <b>and</b> someone moves nearby.</li>
+          <li>Dark below 300, light again above 400 (stops flicker at dusk).</li>
+          <li>Stays on 10 s after the last motion. PIR ignored for 30 s after power-up.</li>
+          <li>PIR stuck HIGH for 60 s counts as a fault and the lamp is forced off.</li>
+        </ul>
+      </div>
+      <div class="card mod" style="--c: var(--pk)">
+        <h2>Smart parking</h2>
+        <div class="pins">Uno #1 · HC-SR04 D3/D4 · green D5 · red D6</div>
+        <ul>
+          <li>Sensor on the back wall of the bay, facing the entrance.</li>
+          <li>Occupied under 15 cm, free at 20 cm or more.</li>
+          <li>Needs 3 readings in a row before it changes state.</li>
+          <li>Bad reading counts as free.</li>
+        </ul>
+      </div>
+      <div class="card mod" style="--c: var(--tr)">
+        <h2>Smart traffic light</h2>
+        <div class="pins">Uno #2 · HC-SR04 D9–D12 · LEDs A1–A5, D7</div>
+        <ul>
+          <li>One sensor per lane on a gantry 12 cm above the stop line, pointing down.</li>
+          <li>Car present when the reading is 2–10 cm (empty road reads about 12).</li>
+          <li>Score = readings with a car in the last 10. Green 10 s, yellow 2 s.</li>
+          <li>Green extends +5 s (max 15 s) when its lane leads the other by 3 or more.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="go">
+      <a href="#model-3d"><b>3D model</b><span>Orbit the cardboard build, lift the top board, run the logic.</span></a>
+      <a href="#simulator"><b>Simulator</b><span>Top view with sliders and the live serial stream.</span></a>
+      <a href="#breadboard"><b>Breadboard</b><span>Hole-by-hole layout and the full wire list.</span></a>
+      <a href="#build-guide"><b>Build guide</b><span>How to mount everything on the cardboard.</span></a>
+    </div>
+    <div class="card">
+      <h2>Bill of materials</h2>
+      <div class="tw"><table>
+        <tr><th>Qty</th><th>Part</th><th>Notes</th></tr>
+        <tr><td class="n">2</td><td>Arduino Uno R3 + USB cable</td><td>#1 streetlight + parking, #2 traffic; both under the top board, cables to the laptop</td></tr>
+        <tr><td class="n">2</td><td>Half-size breadboard (400 points)</td><td>One per Uno, glued to the base board</td></tr>
+        <tr><td class="n">3</td><td>HC-SR04 ultrasonic sensor</td><td>Parking bay, lane A gantry, lane B gantry</td></tr>
+        <tr><td class="n">1</td><td>PIR sensor (HC-SR501)</td><td>Inside a building, dome in a paper tube</td></tr>
+        <tr><td class="n">1 + 1</td><td>LDR + 10 kΩ resistor</td><td>LDR on top of the lamp pole</td></tr>
+        <tr><td class="n">9</td><td>LEDs (1 warm white, 3 red, 2 yellow, 3 green)</td><td>Or 2 ready-made traffic light modules for the signals</td></tr>
+        <tr><td class="n">9</td><td>220 Ω resistors</td><td>One per LED; skip the 6 signal ones if you use modules</td></tr>
+        <tr><td class="n">40–50</td><td>Female-to-male jumpers, 20–30 cm</td><td>From the parts on top down to the breadboard</td></tr>
+        <tr><td class="n">–</td><td>Cardboard or foam board, spacers, straws or skewers, hot glue, masking tape, toy cars</td><td>The model itself</td></tr>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ===================== FRAMED VIEWS ===================== -->
+  <section class="view" id="v-model-3d" data-view="model-3d" data-src="views/model3d.html" hidden></section>
+  <section class="view" id="v-simulator" data-view="simulator" data-src="views/sim.html" hidden></section>
+  <section class="view" id="v-wiring" data-view="wiring" data-src="views/wiring.html" hidden></section>
+  <section class="view" id="v-breadboard" data-view="breadboard" data-src="views/breadboard.html" hidden></section>
+
+  <!-- ===================== BUILD GUIDE ===================== -->
+  <section class="view" id="v-build-guide" data-view="build-guide" hidden>
+    <div class="card">
+      <h2>1. Two layers: city on top, electronics underneath</h2>
+<pre class="sketch">   street level:  LEDs, sensors, toy cars, buildings
+   ══════════════════════════════════════════   ← top board (cardboard or foam board)
+        │ wires go down through small holes │
+        │ [board #1][Uno #1]   [board #2][Uno #2] │ ─2× USB─▶ laptop
+   ══════════════════════════════════════════   ← base board
+        spacers about 4–6 cm tall (boxes, cups, stacked cardboard)</pre>
+      <ul>
+        <li>Base about 60 × 40 cm: one crossroad, one street, one parking bay.</li>
+        <li>Glue both breadboards and both Unos to the base: Uno #1 near the streetlight and parking side, Uno #2 under the crossroad. Run both USB cables to the table edge. Use a USB hub if the laptop is short of ports.</li>
+        <li>Each Uno powers only its own breadboard. Never join the 5V of the two boards.</li>
+        <li>Keep the top board removable (resting on the spacers, a little tape). You will need to get underneath.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>2. Getting parts off the breadboard</h2>
+      <ul>
+        <li>Sensors: female-to-male jumpers. Female end on the sensor pin, male end into the breadboard.</li>
+        <li>LEDs: the 220 Ω resistor stays on the breadboard. Two wires run up to each LED: one to the long leg, one from the short leg back to the − rail.</li>
+        <li>The circuit and pins do not change. An LED simply sits at the end of two wires instead of in the board.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>3. Where each part goes on the model</h2>
+      <div class="tw"><table>
+        <tr><th>Part</th><th>How to mount it</th><th>Tip</th></tr>
+        <tr><td>Streetlamp LED</td><td>On top of a straw or skewer pole; wires run down inside the straw</td><td>Warm white looks best</td></tr>
+        <tr><td>LDR</td><td>On top of the lamp head or a rooftop, facing up</td><td>Cover it with your hand to make it night during the demo</td></tr>
+        <tr><td>PIR</td><td>Inside a cardboard building, only the white dome showing through a wall toward the sidewalk</td><td>Turn its sensitivity knob down and wrap the dome in a paper tube so it only sees the sidewalk</td></tr>
+        <tr><td>Parking HC-SR04</td><td>Upright on the back wall of the bay, facing the entrance</td><td>Empty bay reads over 20 cm, a parked toy car under 15 cm</td></tr>
+        <tr><td>Traffic HC-SR04 ×2</td><td>On a small gantry over each lane at the stop line, about 12 cm up, pointing straight down</td><td>Empty road about 12 cm, toy car roof about 8 cm</td></tr>
+        <tr><td>Traffic lights</td><td>3 LEDs stacked on a cardboard pole per direction</td><td>Or a ready-made "modul traffic light arduino" (R, Y, G, GND, resistors built in)</td></tr>
+        <tr><td>Parking LEDs</td><td>Small sign at the bay entrance, green above red</td><td>Same two-wire trick as the lamp</td></tr>
+      </table></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>4. Keeping the wiring sane</h2>
+        <ul>
+          <li>Use the diagram's colours: red 5V, black GND, orange streetlight, green parking, blue traffic A, purple traffic B.</li>
+          <li>Label both ends of each wire with masking tape: "D9 A-trig", "A3 A-green".</li>
+          <li>Hot-glue wires to the underside of the top board, not to the breadboard.</li>
+          <li>Loose jumpers are the most common thing that breaks a demo. Check them first.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>5. Build order</h2>
+        <ol>
+          <li>Build and test both boards flat on the table, no cardboard. Upload <code>streetlight_parking.ino</code> to Uno #1 and <code>traffic.ino</code> to Uno #2, then check all three modules.</li>
+          <li>Make the cardboard top board and cut the holes.</li>
+          <li>Move one module at a time onto the model and test after each: streetlight, parking, traffic.</li>
+          <li>Decorate last: buildings, road paint, trees.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card">
+      <h2>6. Calibrating the overhead traffic sensors</h2>
+      <ol>
+        <li>Mount the sensor and measure its height above the road.</li>
+        <li>Open the Serial Monitor for Uno #2 at 9600 baud. In <code>traffic.ino</code>, temporarily print <code>distA</code> and <code>distB</code> (the normal <code>TR</code> lines only show the counts).</li>
+        <li>Note the reading with no car, then with a toy car under the sensor.</li>
+        <li>Set <code>DETECT_CM</code> halfway between them. Example: road 13, car 9 → <code>DETECT_CM = 11</code>.</li>
+        <li>Write the height and both readings in the report; they are your accuracy evidence for NFR-01.</li>
+      </ol>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>What the traffic sensors really measure</h2>
+        <p>Pointing down, each sensor sees about a 6 cm spot, so it detects <b>whether a car is at the stop line</b>, not how many are queued. The score is <b>occupancy</b>: how many of the last 10 readings had a car.</p>
+        <p>The lane on red scores 10/10 as soon as one car waits. So in practice the green is extended only when its lane is still busy and nobody is waiting on the other side. That rule never makes a waiting car wait longer.</p>
+      </div>
+      <div class="card">
+        <h2>Wording for the report</h2>
+        <blockquote>Each lane has one overhead ultrasonic sensor at the stop line. The system estimates traffic demand from stop-line occupancy (the share of the last 10 readings with a vehicle present). The current green is extended by 5 s, up to 15 s, when its lane is busy and the opposing lane has no waiting vehicle. Limitation: one sensor per lane detects presence, not queue length.</blockquote>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Things to watch on a small model</h2>
+      <ul>
+        <li>The PIR reacts to warm moving bodies. Toy cars will not trigger it, but your hands and people walking past will. The paper tube and sensitivity knob fix this. In a real city warm cars would also trigger it, which is acceptable for a streetlight.</li>
+        <li>HC-SR04 readings get unreliable closer than about 3 cm.</li>
+        <li>Uno #2 pings its two traffic sensors one at a time, so they do not hear each other's echoes.</li>
+        <li>On both Unos, D0 and D1 stay free for USB serial. Splitting the modules leaves plenty of spare pins for extras, such as a second sensor per lane or a car counter.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== CODE ===================== -->
+  <section class="view" id="v-code" data-view="code" hidden>
+    <div class="card">
+      <h2>How to run it</h2>
+      <ol>
+        <li>Install the Arduino IDE 2.x and Python 3, then run <code>python -m pip install pyserial</code>.</li>
+        <li>Plug in Uno #1 only. Open <code>streetlight_parking/streetlight_parking.ino</code> (the folder name must match). Board: Arduino Uno. Port: the one that appeared. Click Upload. Note the port, for example COM3.</li>
+        <li>Plug in Uno #2. Open <code>traffic/traffic.ino</code>, pick the new port, for example COM8, and click Upload. Mark the boards and cables #1 and #2 with tape.</li>
+        <li>Check each board in the Serial Monitor at 9600 baud: Uno #1 prints <code>BOOT,node1_streetlight_parking</code> then <code>SL</code> and <code>PK</code> lines; Uno #2 prints <code>BOOT,node2_traffic</code> then <code>TR</code> lines.</li>
+        <li>Close the Serial Monitor, then run <code>python dashboard.py COM3 COM8</code> with your own two ports, in any order. The dashboard sorts the lines out by itself.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <div class="codehead"><h2>streetlight_parking.ino · Uno #1</h2><button data-copy="ino">Copy code</button></div>
+      <pre class="code" id="code-ino">Loading…</pre>
+    </div>
+    <div class="card">
+      <div class="codehead"><h2>traffic.ino · Uno #2</h2><button data-copy="tr">Copy code</button></div>
+      <pre class="code" id="code-tr">Loading…</pre>
+    </div>
+    <div class="card">
+      <div class="codehead"><h2>dashboard.py</h2><button data-copy="py">Copy code</button></div>
+      <pre class="code" id="code-py">Loading…</pre>
+    </div>
+  </section>
+
+</div></main>
+
+<script>
+(function () {
+  "use strict";
+  var VIEWS = ["overview", "model-3d", "simulator", "wiring", "breadboard", "build-guide", "code"];
+  var loaded = {}, codeLoaded = false, timers = {};
+
+  function wrapDoc(html) {
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style></head><body>' + html + '</body></html>';
+  }
+  function fitFrame(fr) {
+    try {
+      var d = fr.contentDocument; if (!d || !d.documentElement) return;
+      var h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+      if (h && Math.abs(h - fr.offsetHeight) > 2) fr.style.height = h + "px";
+    } catch (e) { /* frame not ready */ }
+  }
+  function loadFramed(sec) {
+    var name = sec.getAttribute("data-view");
+    if (loaded[name]) return;
+    loaded[name] = true;
+    sec.innerHTML = '<div class="loading">Loading…</div>';
+    fetch(sec.getAttribute("data-src")).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    }).then(function (html) {
+      var fr = document.createElement("iframe");
+      fr.className = "frame"; fr.title = name; fr.style.height = "700px";
+      fr.srcdoc = wrapDoc(html);
+      fr.addEventListener("load", function () { fitFrame(fr); });
+      sec.innerHTML = ""; sec.appendChild(fr);
+      timers[name] = setInterval(function () { if (!sec.hidden) fitFrame(fr); }, 600);
+    }).catch(function () {
+      loaded[name] = false;
+      sec.innerHTML = '<div class="card"><p>This view could not be loaded. Reload the page to try again.</p></div>';
+    });
+  }
+  function loadCode() {
+    if (codeLoaded) return; codeLoaded = true;
+    [["code/streetlight_parking.ino.txt", "code-ino"], ["code/traffic.ino.txt", "code-tr"], ["code/dashboard.py.txt", "code-py"]].forEach(function (p) {
+      fetch(p[0]).then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+        .then(function (t) { document.getElementById(p[1]).textContent = t; })
+        .catch(function () { codeLoaded = false; document.getElementById(p[1]).textContent = "Could not load this file. Reload the page to try again."; });
+    });
+  }
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var pre = document.getElementById("code-" + b.getAttribute("data-copy"));
+      var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy code"; }, 1500); };
+      var fallback = function () { var s = window.getSelection(), r = document.createRange(); r.selectNodeContents(pre); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected, press Ctrl+C"; };
+      try { navigator.clipboard.writeText(pre.textContent).then(done, fallback); } catch (e) { fallback(); }
+    });
+  });
+
+  function show() {
+    var name = (location.hash || "#overview").slice(1);
+    if (VIEWS.indexOf(name) < 0) name = "overview";
+    document.querySelectorAll("section.view").forEach(function (s) { s.hidden = s.getAttribute("data-view") !== name; });
+    document.querySelectorAll("#tabs a").forEach(function (a) {
+      if (a.getAttribute("href") === "#" + name) { a.setAttribute("aria-current", "page"); try { a.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
+      else a.removeAttribute("aria-current");
+    });
+    var sec = document.getElementById("v-" + name);
+    if (sec.hasAttribute("data-src")) loadFramed(sec);
+    if (name === "code") loadCode();
+  }
+  window.addEventListener("hashchange", function () { show(); window.scrollTo(0, 0); });
+  show();
+})();
+</script>

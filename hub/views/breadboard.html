@@ -1,0 +1,299 @@
+<title>Terserah Breadboard Layout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout concept: a circuit-simulator style workbench. The canvas itself always stays light (like the
+   simulator's white grid); the page around it follows the viewer's theme. Below: the wire-by-wire build list. */
+:root {
+  --bg: #eef1f3; --panel: #ffffff; --fg: #121b22; --muted: #5a6772; --line: #d5dce1; --accent: #0b7a75;
+  --sl: #f08c00; --pk: #12a37f; --ta: #2f6fe0; --tb: #8a4fd6; --pwr: #e03131; --gnd: #222222;
+  --font-head: "Space Grotesk", system-ui, sans-serif; --font-body: "Inter", system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf; --gnd: #9aa6ae; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e1419; --panel: #161e25; --fg: #e6edf1; --muted: #8a99a5; --line: #26323b; --accent: #3cc9bf; --gnd: #9aa6ae; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-block: 22px 44px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
+h1, h2 { font-family: var(--font-head); margin: 0; }
+h1 { font-size: 26px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin-bottom: 10px; }
+.sub { color: var(--muted); }
+.key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; }
+.key span { display: inline-flex; align-items: center; gap: 7px; }
+.key i { width: 22px; height: 5px; border-radius: 3px; display: inline-block; }
+.bench { background: #f7f8f9; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto;
+  background-image: linear-gradient(#e9ecef 1px, transparent 1px), linear-gradient(90deg, #e9ecef 1px, transparent 1px); background-size: 20px 20px; }
+svg { display: block; width: 100%; min-width: 980px; height: auto; }
+svg .wire { cursor: help; }
+svg .wire:hover .core { stroke-width: 7; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+td.m { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+td .sw { display: inline-block; width: 14px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 820px) { .notes { grid-template-columns: minmax(0, 1fr); } }
+.notes p { margin: 0; color: var(--muted); }
+.notes b { color: var(--fg); display: block; margin-bottom: 4px; font-family: var(--font-head); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Terserah Breadboard Layout</h1>
+    <div class="sub">How the finished circuit looks in a circuit simulator: two Unos, each with its own half-size breadboard. Uno #1 runs the streetlight and parking, Uno #2 runs the traffic light. Hover a wire to see where it goes.</div>
+    <div class="key">
+      <span><i style="background:var(--pwr)"></i>5V</span>
+      <span><i style="background:var(--gnd)"></i>GND</span>
+      <span><i style="background:var(--sl)"></i>Streetlight</span>
+      <span><i style="background:var(--pk)"></i>Parking</span>
+      <span><i style="background:var(--ta)"></i>Traffic A</span>
+      <span><i style="background:var(--tb)"></i>Traffic B</span>
+    </div>
+  </header>
+
+  <section class="bench" aria-label="Breadboard view"><svg id="bb" viewBox="0 0 1300 904" role="img" aria-label="Two breadboards: Uno 1 with the PIR, LDR, parking sensor and three LEDs; Uno 2 with two traffic sensors and six LEDs"></svg></section>
+
+  <section class="notes">
+    <div class="panel"><p><b>Uno #1 · streetlight + parking</b>LDR divider in the top half, the PIR and parking sensor sit above the board, and the lamp and parking LEDs are in the bottom half. Upload <code>streetlight_parking.ino</code>.</p></div>
+    <div class="panel"><p><b>Uno #2 · traffic light</b>Both overhead sensors sit above the board. All six signal LEDs are in the bottom half; the A1 to A5 wires loop round the right side of the Uno. Upload <code>traffic.ino</code>.</p></div>
+    <div class="panel"><p><b>Power</b>Each Uno feeds only its own breadboard. A short wire on the left edge of each board joins its top and bottom rails. Never join the 5V of the two boards.</p></div>
+  </section>
+
+  <section class="panel">
+    <h2>Wire list</h2>
+    <div class="tablewrap"><table id="list"><thead><tr><th>Wire</th><th>Board</th><th>From</th><th>To</th><th>Purpose</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var o = [], wires = [], list = [], titles = [];
+  function add(s) { o.push(s); }
+  var COL = { pwr: "#e03131", gnd: "#262626", sl: "#f08c00", pk: "#12a37f", ta: "#2f6fe0", tb: "#8a4fd6" };
+  var NAME = { pwr: "Red", gnd: "Black", sl: "Orange", pk: "Green", ta: "Blue", tb: "Purple" };
+
+  // ---------- geometry ----------
+  var BY = 110, NC = 30, BW = 490, BH = 280;
+  var RY = { a: BY + 62, b: BY + 76, c: BY + 90, d: BY + 104, e: BY + 118, f: BY + 146, g: BY + 160, h: BY + 174, i: BY + 188, j: BY + 202 };
+  var RAIL = { tp: BY + 18, tm: BY + 32, bm: BY + 246, bp: BY + 260 };
+  var SPIN = BY - 6;                     // tip of the sensor pins (sensors sit above the board)
+  function X(bx, c) { return bx + 30 + (c - 1) * 14; }
+
+  function breadboard(bx, title) {
+    titles.push('<text x="' + bx + '" y="16" font-size="14" font-weight="700" fill="#3d474f" font-family="Space Grotesk, sans-serif">' + title + '</text>');
+    add('<rect x="' + bx + '" y="' + BY + '" width="' + BW + '" height="' + BH + '" rx="8" fill="#ecebe6" stroke="#c9c7bf" stroke-width="1.5"/>');
+    add('<rect x="' + bx + '" y="' + (BY + 130) + '" width="' + BW + '" height="10" fill="#dcdad3"/>');
+    function stripe(y, c) { add('<line x1="' + (bx + 22) + '" y1="' + y + '" x2="' + (bx + BW - 22) + '" y2="' + y + '" stroke="' + c + '" stroke-width="2"/>'); }
+    stripe(RAIL.tp - 9, "#e03131"); stripe(RAIL.tm + 9, "#2f6fe0"); stripe(RAIL.bm - 9, "#2f6fe0"); stripe(RAIL.bp + 9, "#e03131");
+    [["+", RAIL.tp, "#e03131"], ["−", RAIL.tm, "#2f6fe0"], ["−", RAIL.bm, "#2f6fe0"], ["+", RAIL.bp, "#e03131"]].forEach(function (r) {
+      add('<text x="' + (bx + 10) + '" y="' + (r[1] + 4) + '" font-size="12" fill="' + r[2] + '" font-weight="700">' + r[0] + '</text>');
+    });
+    var h = "";
+    for (var c = 1; c <= NC; c++) {
+      var x = X(bx, c);
+      [RAIL.tp, RAIL.tm, RAIL.bm, RAIL.bp].forEach(function (y) { h += '<rect x="' + (x - 2.5) + '" y="' + (y - 2.5) + '" width="5" height="5" rx="1" fill="#4a4a46"/>'; });
+      for (var r in RY) h += '<rect x="' + (x - 2.5) + '" y="' + (RY[r] - 2.5) + '" width="5" height="5" rx="1" fill="#4a4a46"/>';
+      if (c === 1 || c % 5 === 0) {
+        h += '<text x="' + x + '" y="' + (RY.a - 9) + '" font-size="8" fill="#8a8780" text-anchor="middle">' + c + '</text>';
+        h += '<text x="' + x + '" y="' + (RY.j + 15) + '" font-size="8" fill="#8a8780" text-anchor="middle">' + c + '</text>';
+      }
+    }
+    for (var rr in RY) {
+      h += '<text x="' + (bx + 14) + '" y="' + (RY[rr] + 3) + '" font-size="9" fill="#8a8780" text-anchor="middle">' + rr + '</text>';
+      h += '<text x="' + (bx + BW - 12) + '" y="' + (RY[rr] + 3) + '" font-size="9" fill="#8a8780" text-anchor="middle">' + rr + '</text>';
+    }
+    add(h);
+  }
+
+  // ---------- Arduino Uno ----------
+  var UY = 480, UW = 378, UH = 294;
+  var TOP = { SCL: 98, SDA: 112, AREF: 126, GND: 140, D13: 154, D12: 168, D11: 182, D10: 196, D9: 210, D8: 224, D7: 245, D6: 259, D5: 273, D4: 287, D3: 301, D2: 315, D1: 329, D0: 343 };
+  var BOT = { IOREF: 168, RESET: 182, "3.3V": 196, "5V": 210, GND1: 224, GND2: 238, VIN: 252, A0: 280, A1: 294, A2: 308, A3: 322, A4: 336, A5: 350 };
+  function up(ux, p) { return [ux + TOP[p], UY + 12]; }
+  function dn(ux, p) { return [ux + BOT[p], UY + UH - 12]; }
+  function uno(ux, name) {
+    add('<rect x="' + (ux - 14) + '" y="' + (UY + 34) + '" width="62" height="52" rx="3" fill="#c4c9ce" stroke="#8d939a"/>');
+    add('<rect x="' + (ux - 10) + '" y="' + (UY + 214) + '" width="58" height="50" rx="4" fill="#1d1d1d"/>');
+    add('<rect x="' + ux + '" y="' + UY + '" width="' + UW + '" height="' + UH + '" rx="10" fill="#14808f" stroke="#0d6370" stroke-width="2"/>');
+    add('<rect x="' + (ux - 14) + '" y="' + (UY + 34) + '" width="62" height="52" rx="3" fill="#c4c9ce" stroke="#8d939a"/>');
+    add('<rect x="' + (ux - 10) + '" y="' + (UY + 214) + '" width="58" height="50" rx="4" fill="#1d1d1d"/>');
+    [[18, 14], [UW - 16, 14], [UW - 16, UH - 70], [62, UH - 14]].forEach(function (p) { add('<circle cx="' + (ux + p[0]) + '" cy="' + (UY + p[1]) + '" r="7" fill="#f7f8f9" stroke="#0d6370"/>'); });
+    function header(x1, x2, y) { add('<rect x="' + (ux + x1 - 8) + '" y="' + (y - 8) + '" width="' + (x2 - x1 + 16) + '" height="16" rx="2" fill="#1b1b1b"/>'); }
+    header(98, 224, UY + 12); header(245, 343, UY + 12); header(154, 252, UY + UH - 12); header(280, 350, UY + UH - 12);
+    var h = "", k, y, t;
+    for (k in TOP) {
+      y = UY + 12; t = k.replace(/^D/, "");
+      if (["D3", "D5", "D6", "D9", "D10", "D11"].indexOf(k) >= 0) t = "~" + t;
+      h += '<rect x="' + (ux + TOP[k] - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="#6b6b6b"/>';
+      h += '<text transform="translate(' + (ux + TOP[k] + 3) + ' ' + (y + 14) + ') rotate(90)" font-size="8" fill="#e9f7f8" font-family="JetBrains Mono, monospace">' + t + '</text>';
+    }
+    for (k in BOT) {
+      y = UY + UH - 12; t = k.replace(/GND\d/, "GND");
+      h += '<rect x="' + (ux + BOT[k] - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="#6b6b6b"/>';
+      h += '<text transform="translate(' + (ux + BOT[k] + 3) + ' ' + (y - 12) + ') rotate(-90)" font-size="8" fill="#e9f7f8" font-family="JetBrains Mono, monospace">' + t + '</text>';
+    }
+    add(h);
+    add('<rect x="' + (ux + 170) + '" y="' + (UY + 176) + '" width="170" height="34" rx="2" fill="#1d1d1d"/>');
+    for (var i = 0; i < 14; i++) add('<rect x="' + (ux + 176 + i * 11.6) + '" y="' + (UY + 170) + '" width="4" height="6" fill="#b7b7b7"/><rect x="' + (ux + 176 + i * 11.6) + '" y="' + (UY + 210) + '" width="4" height="6" fill="#b7b7b7"/>');
+    add('<rect x="' + (ux + 22) + '" y="' + (UY + 22) + '" width="22" height="22" rx="3" fill="#d4d4d4"/><circle cx="' + (ux + 33) + '" cy="' + (UY + 33) + '" r="6" fill="#b8333a"/>');
+    add('<text x="' + (ux + 255) + '" y="' + (UY + 120) + '" font-size="30" font-weight="700" fill="#e9f7f8" text-anchor="middle" font-family="Space Grotesk, sans-serif" letter-spacing="2">' + name + '</text>');
+    add('<text x="' + (ux + 255) + '" y="' + (UY + 142) + '" font-size="11" fill="#e9f7f8" text-anchor="middle" opacity=".85">UNO R3 · USB to laptop</text>');
+  }
+
+  // ---------- sensors (above the board, pins pointing down into SPIN) ----------
+  function hcsr04(bx, c0, title) {
+    var x0 = X(bx, c0), mid = x0 + 21, w = 100, top = SPIN - 72;
+    add('<rect x="' + (mid - w / 2) + '" y="' + top + '" width="' + w + '" height="62" rx="4" fill="#1d5fa8" stroke="#164a83"/>');
+    [-27, 27].forEach(function (dx) {
+      add('<circle cx="' + (mid + dx) + '" cy="' + (top + 30) + '" r="21" fill="#c9ced3" stroke="#8d939a" stroke-width="2"/>');
+      add('<circle cx="' + (mid + dx) + '" cy="' + (top + 30) + '" r="14" fill="#3e4246"/><circle cx="' + (mid + dx) + '" cy="' + (top + 30) + '" r="14" fill="url(#mesh)"/>');
+    });
+    ["VCC", "Trig", "Echo", "Gnd"].forEach(function (p, i) {
+      add('<rect x="' + (x0 + i * 14 - 3) + '" y="' + (SPIN - 12) + '" width="6" height="12" fill="#c7a94a"/>');
+      add('<text x="' + (x0 + i * 14) + '" y="' + (SPIN - 14) + '" font-size="6" fill="#e6eef7" text-anchor="middle" font-family="JetBrains Mono, monospace">' + p + '</text>');
+    });
+    add('<text x="' + mid + '" y="' + (top - 6) + '" font-size="11" fill="#3d474f" text-anchor="middle" font-weight="600">' + title + '</text>');
+  }
+  function pir(bx, c0) {
+    var x0 = X(bx, c0), mid = x0 + 14, top = SPIN - 72;
+    add('<rect x="' + (mid - 36) + '" y="' + top + '" width="72" height="62" rx="4" fill="#2f6b3a" stroke="#22512c"/>');
+    add('<circle cx="' + mid + '" cy="' + (top + 28) + '" r="22" fill="#f4f4f2" stroke="#c9c9c4" stroke-width="2"/>');
+    ["VCC", "OUT", "GND"].forEach(function (p, i) {
+      add('<rect x="' + (x0 + i * 14 - 3) + '" y="' + (SPIN - 12) + '" width="6" height="12" fill="#c7a94a"/>');
+      add('<text x="' + (x0 + i * 14) + '" y="' + (SPIN - 14) + '" font-size="5.5" fill="#e8f3ea" text-anchor="middle" font-family="JetBrains Mono, monospace">' + p + '</text>');
+    });
+    add('<text x="' + mid + '" y="' + (top - 6) + '" font-size="11" fill="#3d474f" text-anchor="middle" font-weight="600">PIR</text>');
+  }
+
+  // ---------- parts on a board ----------
+  var BANDS = { "220": ["#d22", "#d22", "#7a4a1e"], "10k": ["#7a4a1e", "#111", "#f08c00"] };
+  function resistor(bx, c1, row, val) {
+    var x1 = X(bx, c1), x2 = X(bx, c1 + 3), y = RY[row];
+    add('<line x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" stroke="#9a9a9a" stroke-width="2"/>');
+    add('<rect x="' + (x1 + 8) + '" y="' + (y - 6) + '" width="' + (x2 - x1 - 16) + '" height="12" rx="5" fill="#e3cfa2" stroke="#b79f6c"/>');
+    BANDS[val].forEach(function (bc, i) { add('<rect x="' + (x1 + 13 + i * 5) + '" y="' + (y - 6) + '" width="3" height="12" fill="' + bc + '"/>'); });
+    add('<rect x="' + (x2 - 14) + '" y="' + (y - 6) + '" width="3" height="12" fill="#c9a227"/>');
+  }
+  function led(bx, cA, row, color, dir) {
+    var xa = X(bx, cA), xc = X(bx, cA + 1), y = RY[row], by = y + dir * 17, mx = (xa + xc) / 2;
+    add('<line x1="' + xa + '" y1="' + y + '" x2="' + (mx - 3) + '" y2="' + by + '" stroke="#9a9a9a" stroke-width="2"/>');
+    add('<line x1="' + xc + '" y1="' + y + '" x2="' + (mx + 3) + '" y2="' + by + '" stroke="#9a9a9a" stroke-width="2"/>');
+    add('<circle cx="' + mx + '" cy="' + by + '" r="10" fill="' + color + '" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>');
+    add('<circle cx="' + (mx - 3) + '" cy="' + (by - 3) + '" r="3" fill="#fff" opacity=".7"/>');
+  }
+  function ldr(bx, c1, row) {
+    var x1 = X(bx, c1), x2 = X(bx, c1 + 3), y = RY[row], m = (x1 + x2) / 2;
+    add('<line x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" stroke="#9a9a9a" stroke-width="2"/>');
+    add('<circle cx="' + m + '" cy="' + y + '" r="12" fill="#d9733b" stroke="#9e4e22" stroke-width="1.5"/>');
+    add('<path d="M' + (m - 7) + ' ' + (y - 5) + ' h12 v3 h-12 v3 h12 v3 h-12" fill="none" stroke="#f6e2c8" stroke-width="1.4"/>');
+  }
+  function wire(board, kind, pts, from, to, why) {
+    var d = pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+    var s = '<g class="wire"><title>Uno ' + board + ": " + from + " → " + to + " · " + why + "</title>";
+    s += '<polyline points="' + d + '" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>';
+    s += '<polyline class="core" points="' + d + '" fill="none" stroke="' + COL[kind] + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>';
+    var a = pts[0], z = pts[pts.length - 1];
+    s += '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="3.5" fill="' + COL[kind] + '" stroke="#111" stroke-width="1"/>';
+    s += '<circle cx="' + z[0] + '" cy="' + z[1] + '" r="3.5" fill="' + COL[kind] + '" stroke="#111" stroke-width="1"/></g>';
+    wires.push(s); list.push([kind, "#" + board, from, to, why]);
+  }
+  function rails(board, bx) {   // join top and bottom rails round the left edge of the board
+    wire(board, "pwr", [[X(bx, 1), RAIL.tp], [bx - 8, RAIL.tp], [bx - 8, RAIL.bp], [X(bx, 1), RAIL.bp]], "top + rail", "bottom + rail", "joins both + rails");
+    wire(board, "gnd", [[X(bx, 1), RAIL.tm], [bx - 16, RAIL.tm], [bx - 16, RAIL.bm], [X(bx, 1), RAIL.bm]], "top − rail", "bottom − rail", "joins both − rails");
+  }
+
+  add('<defs><pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke="#8d939a" stroke-width=".6"/></pattern></defs>');
+
+  // =================== UNO #1 : streetlight + parking ===================
+  var B1 = 40, U1 = 100;
+  breadboard(B1, "Uno #1 · streetlight + parking");
+  uno(U1, "UNO #1");
+  hcsr04(B1, 19, "SR04 · parking");
+  pir(B1, 27);
+  ldr(B1, 2, "b"); resistor(B1, 5, "d", "10k");
+  var L1 = [
+    { pin: "D8", c: 5,  color: "#fff3b0", k: "sl", name: "Streetlight lamp", lane: 430 },
+    { pin: "D6", c: 10, color: "#ff3b3b", k: "pk", name: "Parking red (occupied)", lane: 420 },
+    { pin: "D5", c: 15, color: "#36d16a", k: "pk", name: "Parking green (free)", lane: 410 }
+  ];
+  L1.forEach(function (L) { resistor(B1, L.c, "i", "220"); led(B1, L.c + 3, "f", L.color, 1); });
+
+  // =================== UNO #2 : traffic light ===================
+  var B2 = 760, U2 = 800;
+  breadboard(B2, "Uno #2 · traffic light");
+  uno(U2, "UNO #2");
+  hcsr04(B2, 6, "SR04 · lane B (overhead)");
+  hcsr04(B2, 16, "SR04 · lane A (overhead)");
+  var L2 = [
+    { pin: "A5", c: 1,  color: "#ffc21a", k: "tb", name: "Traffic B yellow", lb: 790, rx: 1194, lt: 412 },
+    { pin: "A4", c: 6,  color: "#ff3b3b", k: "tb", name: "Traffic B red",    lb: 800, rx: 1204, lt: 404 },
+    { pin: "A3", c: 11, color: "#36d16a", k: "ta", name: "Traffic A green",  lb: 810, rx: 1214, lt: 396 },
+    { pin: "A2", c: 16, color: "#ffc21a", k: "ta", name: "Traffic A yellow", lb: 820, rx: 1224, lt: 444 },
+    { pin: "A1", c: 21, color: "#ff3b3b", k: "ta", name: "Traffic A red",    lb: 830, rx: 1234, lt: 452 }
+  ];
+  L2.forEach(function (L) { resistor(B2, L.c, "i", "220"); led(B2, L.c + 3, "f", L.color, 1); });
+  resistor(B2, 26, "i", "220"); led(B2, 29, "f", "#36d16a", 1);
+
+  // ---------- wires: Uno #1 ----------
+  rails(1, B1);
+  var p5 = dn(U1, "5V"), pg = up(U1, "GND");
+  wire(1, "pwr", [p5, [p5[0], 846], [70, 846], [70, 466], [X(B1, 2), 466], [X(B1, 2), RAIL.bp]], "Uno 5V", "bottom + rail", "powers the PIR, parking sensor and LDR");
+  wire(1, "gnd", [pg, [pg[0], 470], [X(B1, 4), 470], [X(B1, 4), RAIL.bm]], "Uno GND", "bottom − rail", "common ground");
+  // sensors
+  function spow(b, bx, c, rail, label) { wire(b, rail === "tp" ? "pwr" : "gnd", [[X(bx, c), SPIN], [X(bx, c), RAIL[rail]]], label, rail === "tp" ? "top + rail" : "top − rail", rail === "tp" ? "sensor power" : "sensor ground"); }
+  function ssig(b, bx, c, ux, pin, lane, kind, label, why) {
+    var p = up(ux, pin);
+    wire(b, kind, [[X(bx, c), SPIN], [X(bx, c), RY.a]], label, "a" + c, "into the board");
+    wire(b, kind, [[X(bx, c), RY.e], [X(bx, c), lane], [p[0], lane], p], "e" + c, "Uno " + pin, why);
+  }
+  spow(1, B1, 19, "tp", "SR04 parking VCC"); spow(1, B1, 22, "tm", "SR04 parking GND");
+  spow(1, B1, 27, "tp", "PIR VCC"); spow(1, B1, 29, "tm", "PIR GND");
+  ssig(1, B1, 20, U1, "D3", 452, "pk", "SR04 parking Trig", "start a ping");
+  ssig(1, B1, 21, U1, "D4", 460, "pk", "SR04 parking Echo", "echo time = distance");
+  ssig(1, B1, 28, U1, "D2", 444, "sl", "PIR OUT", "motion signal");
+  // LDR divider (top half) + A0 wire round the left of the Uno
+  wire(1, "pwr", [[X(B1, 2), RY.a], [X(B1, 2), RAIL.tp]], "a2", "top + rail", "5V to the LDR");
+  wire(1, "gnd", [[X(B1, 8), RY.a], [X(B1, 8), RAIL.tm]], "a8", "top − rail", "10 kΩ to ground");
+  var a0 = dn(U1, "A0");
+  wire(1, "sl", [[X(B1, 5), RY.e], [X(B1, 5), 398], [84, 398], [84, 836], [a0[0], 836], a0], "e5", "Uno A0", "LDR / 10 kΩ junction (darkness reading)");
+  // LEDs
+  L1.forEach(function (L) {
+    var p = up(U1, L.pin);
+    wire(1, L.k, [p, [p[0], L.lane], [X(B1, L.c), L.lane], [X(B1, L.c), RY.j]], "Uno " + L.pin, "j" + L.c, L.name + " (220 Ω at i" + L.c + "–i" + (L.c + 3) + ")");
+    wire(1, "gnd", [[X(B1, L.c + 4), RY.j], [X(B1, L.c + 4), RAIL.bm]], "j" + (L.c + 4), "bottom − rail", L.name + " cathode (short leg)");
+  });
+
+  // ---------- wires: Uno #2 ----------
+  rails(2, B2);
+  var q5 = dn(U2, "5V"), qg = up(U2, "GND");
+  wire(2, "pwr", [q5, [q5[0], 846], [782, 846], [782, 466], [X(B2, 2), 466], [X(B2, 2), RAIL.bp]], "Uno 5V", "bottom + rail", "powers both traffic sensors");
+  wire(2, "gnd", [qg, [qg[0], 470], [X(B2, 12), 470], [X(B2, 12), RAIL.bm]], "Uno GND", "bottom − rail", "common ground");
+  spow(2, B2, 6, "tp", "SR04 B VCC"); spow(2, B2, 9, "tm", "SR04 B GND");
+  spow(2, B2, 16, "tp", "SR04 A VCC"); spow(2, B2, 19, "tm", "SR04 A GND");
+  ssig(2, B2, 7, U2, "D11", 428, "tb", "SR04 B Trig", "start a ping");
+  ssig(2, B2, 8, U2, "D12", 436, "tb", "SR04 B Echo", "echo time = distance");
+  ssig(2, B2, 17, U2, "D9", 420, "ta", "SR04 A Trig", "start a ping");
+  ssig(2, B2, 18, U2, "D10", 460, "ta", "SR04 A Echo", "echo time = distance");
+  L2.forEach(function (L) {
+    var p = dn(U2, L.pin);
+    wire(2, L.k, [p, [p[0], L.lb], [L.rx, L.lb], [L.rx, L.lt], [X(B2, L.c), L.lt], [X(B2, L.c), RY.j]], "Uno " + L.pin, "j" + L.c, L.name + " (220 Ω at i" + L.c + "–i" + (L.c + 3) + ")");
+    wire(2, "gnd", [[X(B2, L.c + 4), RY.j], [X(B2, L.c + 4), RAIL.bm]], "j" + (L.c + 4), "bottom − rail", L.name + " cathode (short leg)");
+  });
+  var p7 = up(U2, "D7");
+  wire(2, "tb", [p7, [p7[0], 404], [X(B2, 26), 404], [X(B2, 26), RY.j]], "Uno D7", "j26", "Traffic B green (220 Ω at i26–i29)");
+  wire(2, "gnd", [[X(B2, 30), RY.j], [X(B2, 30), RAIL.bm]], "j30", "bottom − rail", "Traffic B green cathode (short leg)");
+
+  document.getElementById("bb").innerHTML = titles.join("") + '<g transform="translate(0 24)">' + o.join("") + wires.join("") + "</g>";
+  var rows = "";
+  list.forEach(function (w) {
+    rows += '<tr><td class="m"><span class="sw" style="background:' + COL[w[0]] + '"></span>' + NAME[w[0]] + '</td><td class="m">' + w[1] + '</td><td class="m">' + w[2] + '</td><td class="m">' + w[3] + '</td><td>' + w[4] + '</td></tr>';
+  });
+  document.querySelector("#list tbody").innerHTML = rows;
+})();
+</script>
