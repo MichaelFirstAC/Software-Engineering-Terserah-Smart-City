@@ -9,6 +9,13 @@
   Both boards report to the same Python dashboard over their own USB cable (9600 baud).
 
   Fail-safe defaults: light OFF, parking FREE.
+
+  Serial commands (Serial Monitor, 9600 baud, line ending "Newline"):
+    T=350   set the dark threshold (50-900)
+    DARK    DEBUG: pretend the LDR reads 100 (night)
+    LIGHT   DEBUG: pretend the LDR reads 900 (day)
+    L=250   DEBUG: pretend the LDR reads any value 0-1023
+    AUTO    go back to the real LDR
 */
 
 // ---------------- Pins ----------------
@@ -33,6 +40,7 @@ const int  PK_CONFIRM = 3;              // consecutive readings needed to change
 
 // Serial
 const unsigned long HEARTBEAT_MS = 1000UL;    // resend status (resync after reconnect)
+const unsigned long DETAIL_MS    = 250UL;     // numbers/countdowns are refreshed at most 4 times a second
 
 // ---------------- Streetlight state ----------------
 bool isDark = false;
@@ -42,6 +50,7 @@ unsigned long lastMotion = 0;
 unsigned long pirHighSince = 0;
 bool pirWasHigh = false;
 int ldrValue = 0;
+int ldrOverride = -1;   // DEBUG: -1 = use the real LDR, 0..1023 = fake reading (set from Serial)
 
 // ---------------- Parking state ----------------
 bool parkOccupied = false;
@@ -49,7 +58,8 @@ int  parkCount = 0;          // consecutive readings disagreeing with current st
 int  parkDist = -1;
 
 // ---------------- Serial reporting ----------------
-String lastSL, lastPK;
+String lastSL, lastPK, lastSLkey, lastPKkey;
+unsigned long lastSLsent = 0, lastPKsent = 0;
 unsigned long lastHeartbeat = 0;
 
 // =====================================================
@@ -70,7 +80,7 @@ int readCm(uint8_t trig, uint8_t echo) {
 // Module 1: Smart streetlight
 // =====================================================
 void updateStreetlight(unsigned long now) {
-  ldrValue = analogRead(PIN_LDR);
+  ldrValue = (ldrOverride >= 0) ? ldrOverride : analogRead(PIN_LDR);
 
   // darkness with hysteresis
   if (!isDark && ldrValue < DARK_ON)  isDark = true;
@@ -130,14 +140,26 @@ void updateParking() {
 // Serial Communication Module
 // =====================================================
 void report(unsigned long now) {
-  String sl = String("SL,ldr=") + ldrValue + ",dark=" + (isDark ? 1 : 0) +
-              ",led=" + (stlOn ? 1 : 0) + ",fault=" + (pirFault ? 1 : 0);
-  String pk = String("PK,dist=") + parkDist + ",state=" + (parkOccupied ? "OCC" : "FREE");
+  bool pirIn = digitalRead(PIN_PIR) == HIGH;                       // raw PIR pin, even during warm-up
+  unsigned long warm = (now < PIR_WARMUP_MS) ? PIR_WARMUP_MS - now : 0;
+  unsigned long hold = (lastMotion != 0 && now - lastMotion < HOLD_MS) ? HOLD_MS - (now - lastMotion) : 0;
+
+  // "key" fields: a change here is sent at once. Detail fields (numbers, countdowns) at most every DETAIL_MS.
+  String slKey = String(isDark ? 1 : 0) + (stlOn ? 1 : 0) + (pirFault ? 1 : 0) + (ldrOverride >= 0 ? 1 : 0) + (pirIn ? 1 : 0) + (warm > 0 ? 1 : 0);
+  String sl = String("SL,ldr=") + ldrValue + ",forced=" + (ldrOverride >= 0 ? 1 : 0) + ",dark=" + (isDark ? 1 : 0) +
+              ",led=" + (stlOn ? 1 : 0) + ",fault=" + (pirFault ? 1 : 0) + ",pir=" + (pirIn ? 1 : 0) +
+              ",warm=" + warm + ",hold=" + hold + ",ton=" + DARK_ON + ",toff=" + DARK_OFF;
+  String pkKey = String(parkOccupied ? 1 : 0) + parkCount;
+  String pk = String("PK,dist=") + parkDist + ",state=" + (parkOccupied ? "OCC" : "FREE") +
+              ",cnt=" + parkCount + ",need=" + PK_CONFIRM + ",occ=" + PK_OCC_CM + ",free=" + PK_FREE_CM;
 
   bool beat = (now - lastHeartbeat >= HEARTBEAT_MS);
-  // send on change, or all lines on heartbeat (resync after reconnect)
-  if (beat || sl != lastSL) { Serial.println(sl); lastSL = sl; }
-  if (beat || pk != lastPK) { Serial.println(pk); lastPK = pk; }
+  if (beat || slKey != lastSLkey || (now - lastSLsent >= DETAIL_MS && sl != lastSL)) {
+    Serial.println(sl); lastSL = sl; lastSLkey = slKey; lastSLsent = now;
+  }
+  if (beat || pkKey != lastPKkey || (now - lastPKsent >= DETAIL_MS && pk != lastPK)) {
+    Serial.println(pk); lastPK = pk; lastPKkey = pkKey; lastPKsent = now;
+  }
   if (beat) lastHeartbeat = now;
 }
 
@@ -157,6 +179,15 @@ void handleSerial() {
         } else {
           Serial.println("ERR,T range 50-900");
         }
+      }
+      // ---- DEBUG: fake the LDR for testing without covering it ----
+      else if (buf == "DARK")  { ldrOverride = 100; Serial.println("ACK,LDR forced dark (100)"); }
+      else if (buf == "LIGHT") { ldrOverride = 900; Serial.println("ACK,LDR forced light (900)"); }
+      else if (buf == "AUTO")  { ldrOverride = -1;  Serial.println("ACK,LDR back to real sensor"); }
+      else if (buf.startsWith("L=")) {
+        int v = buf.substring(2).toInt();
+        if (v >= 0 && v <= 1023) { ldrOverride = v; Serial.print("ACK,LDR forced "); Serial.println(v); }
+        else Serial.println("ERR,L range 0-1023");
       }
       buf = "";
     } else if (buf.length() < 16) {

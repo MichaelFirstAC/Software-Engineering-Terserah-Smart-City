@@ -32,9 +32,14 @@ const unsigned long YELLOW_MS     = 2000UL;
 
 // Serial
 const unsigned long HEARTBEAT_MS = 1000UL;    // resend status (resync after reconnect)
+const unsigned long DETAIL_MS    = 250UL;     // numbers/countdowns are refreshed at most 4 times a second
 
 // ---------------- Traffic state ----------------
-enum Phase { A_GREEN, A_YELLOW, B_GREEN, B_YELLOW };
+// Each direction runs red -> yellow -> green -> yellow -> red.
+// A_YELLOW / B_YELLOW = that direction is about to stop (green -> yellow -> red)
+// A_READY  / B_READY  = that direction is about to go   (red -> yellow -> green)
+// The other direction always shows red during any yellow, so both are never moving.
+enum Phase { A_GREEN, A_YELLOW, B_READY, B_GREEN, B_YELLOW, A_READY };
 Phase phase = A_GREEN;
 unsigned long phaseStart = 0;
 unsigned long greenLen = BASE_GREEN_MS;
@@ -44,7 +49,8 @@ uint8_t winIdx = 0;
 int distA = -1, distB = -1;
 
 // ---------------- Serial reporting ----------------
-String lastTR;
+String lastTR, lastTRkey;
+unsigned long lastTRsent = 0;
 unsigned long lastHeartbeat = 0;
 
 // =====================================================
@@ -71,12 +77,16 @@ int countTrue(const bool *w) {
 // Module 3: Smart traffic light
 // =====================================================
 void setTraffic(Phase p) {
-  digitalWrite(A_R, (p == B_GREEN || p == B_YELLOW) ? HIGH : LOW);
-  digitalWrite(A_Y, p == A_YELLOW ? HIGH : LOW);
-  digitalWrite(A_G, p == A_GREEN  ? HIGH : LOW);
-  digitalWrite(B_R, (p == A_GREEN || p == A_YELLOW) ? HIGH : LOW);
-  digitalWrite(B_Y, p == B_YELLOW ? HIGH : LOW);
-  digitalWrite(B_G, p == B_GREEN  ? HIGH : LOW);
+  bool aGreen  = (p == A_GREEN);
+  bool aYellow = (p == A_YELLOW || p == A_READY);
+  bool bGreen  = (p == B_GREEN);
+  bool bYellow = (p == B_YELLOW || p == B_READY);
+  digitalWrite(A_G, aGreen  ? HIGH : LOW);
+  digitalWrite(A_Y, aYellow ? HIGH : LOW);
+  digitalWrite(A_R, (!aGreen && !aYellow) ? HIGH : LOW);
+  digitalWrite(B_G, bGreen  ? HIGH : LOW);
+  digitalWrite(B_Y, bYellow ? HIGH : LOW);
+  digitalWrite(B_R, (!bGreen && !bYellow) ? HIGH : LOW);
 }
 
 void sampleTraffic(bool isA) {
@@ -118,6 +128,9 @@ void updateTraffic(unsigned long now) {
       }
       break;
     case A_YELLOW:
+      if (elapsed >= YELLOW_MS) changePhase(B_READY, now);   // A now red, B shows yellow
+      break;
+    case B_READY:
       if (elapsed >= YELLOW_MS) changePhase(B_GREEN, now);
       break;
     case B_GREEN:
@@ -131,6 +144,9 @@ void updateTraffic(unsigned long now) {
       }
       break;
     case B_YELLOW:
+      if (elapsed >= YELLOW_MS) changePhase(A_READY, now);   // B now red, A shows yellow
+      break;
+    case A_READY:
       if (elapsed >= YELLOW_MS) changePhase(A_GREEN, now);
       break;
   }
@@ -143,17 +159,29 @@ const char* phaseName(Phase p) {
   switch (p) {
     case A_GREEN:  return "A_GREEN";
     case A_YELLOW: return "A_YELLOW";
+    case B_READY:  return "B_READY";
     case B_GREEN:  return "B_GREEN";
-    default:       return "B_YELLOW";
+    case B_YELLOW: return "B_YELLOW";
+    default:       return "A_READY";
   }
 }
 
 void report(unsigned long now) {
+  unsigned long elapsed = now - phaseStart;
+  bool isGreen = (phase == A_GREEN || phase == B_GREEN);
+  unsigned long len = isGreen ? greenLen : YELLOW_MS;
+  unsigned long left = (elapsed < len) ? len - elapsed : 0;
+
+  // phase / extension changes are sent at once; scores, distances and the countdown at most every DETAIL_MS
+  String trKey = String(phaseName(phase)) + (extended ? 1 : 0);
   String tr = String("TR,phase=") + phaseName(phase) + ",a=" + countTrue(winA) +
-              ",b=" + countTrue(winB) + ",ext=" + (extended ? 1 : 0);
+              ",b=" + countTrue(winB) + ",ext=" + (extended ? 1 : 0) + ",left=" + left +
+              ",green=" + greenLen + ",da=" + distA + ",db=" + distB + ",det=" + DETECT_CM;
   bool beat = (now - lastHeartbeat >= HEARTBEAT_MS);
-  // send on change, or on heartbeat (resync after reconnect)
-  if (beat || tr != lastTR) { Serial.println(tr); lastTR = tr; lastHeartbeat = now; }
+  if (beat || trKey != lastTRkey || (now - lastTRsent >= DETAIL_MS && tr != lastTR)) {
+    Serial.println(tr); lastTR = tr; lastTRkey = trKey; lastTRsent = now;
+    if (beat) lastHeartbeat = now;
+  }
 }
 
 // =====================================================
