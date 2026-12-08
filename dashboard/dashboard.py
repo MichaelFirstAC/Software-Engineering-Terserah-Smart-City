@@ -21,7 +21,8 @@ Shown live:
 Countdowns tick down smoothly between updates from the boards.
 
 Debug controls (Streetlight): Dark / Light / Real LDR buttons and a slider send
-DARK, LIGHT, AUTO or L=<value> to Node 1. Replies show under the buttons.
+DARK, LIGHT, AUTO or L=<value> to Node 1. "Clear PIR fault" sends CLR.
+Replies show under the buttons.
 """
 import csv
 import queue
@@ -94,6 +95,14 @@ def countdown(kv, key, t):
     return max(0, ms - (time.time() - t) * 1000)
 
 
+def fnum(kv, key, default=None):
+    """Decimal value (traffic distances and detect ranges are sent with decimals)."""
+    try:
+        return float(kv.get(key))
+    except (TypeError, ValueError):
+        return default
+
+
 def secs(ms):
     return "-" if ms is None else f"{ms / 1000:.1f} s"
 
@@ -136,21 +145,33 @@ f_fault, l_fault = field(fs, 7, "PIR fault")
 
 dbg = tk.Frame(fs)
 dbg.grid(row=8, column=0, columnspan=2, sticky="w", pady=(8, 0))
-reply = tk.StringVar(value="")
+reply = tk.StringVar(value="")    # replies from node 1 (streetlight / parking)
+reply2 = tk.StringVar(value="")   # replies from node 2 (traffic)
+det_synced = False                # slider copied from the board once
 
 
-def send_node1(cmd):
-    """Send one command line to the board running streetlight_parking.ino."""
-    port = node_port["node1"]
+def send_node(node, cmd):
+    """Send one command line to node1 (streetlight_parking.ino) or node2 (traffic.ino)."""
+    port = node_port[node]
+    out = reply if node == "node1" else reply2
     ser = open_ports.get(port)
     if ser is None:
-        reply.set("Node 1 not found yet - wait for its SL/PK lines")
+        tags = "SL/PK" if node == "node1" else "TR"
+        out.set(f"{'Node 1' if node == 'node1' else 'Node 2'} not found yet - wait for its {tags} lines")
         return
     try:
         ser.write((cmd + "\n").encode())
-        reply.set(f"sent {cmd} to {port}")
+        out.set(f"sent {cmd} to {port}")
     except serial.SerialException as e:
-        reply.set(f"could not send: {e}")
+        out.set(f"could not send: {e}")
+
+
+def send_node1(cmd):
+    send_node("node1", cmd)
+
+
+def send_node2(cmd):
+    send_node("node2", cmd)
 
 
 tk.Label(dbg, text="Debug LDR:", font=S).pack(side="left")
@@ -161,6 +182,7 @@ ldr_scale = tk.Scale(dbg, from_=0, to=1023, orient="horizontal", length=150)
 ldr_scale.set(500)
 ldr_scale.pack(side="left", padx=(8, 2))
 tk.Button(dbg, text="Set", command=lambda: send_node1(f"L={ldr_scale.get()}")).pack(side="left")
+tk.Button(fs, text="Clear PIR fault", command=lambda: send_node1("CLR")).grid(row=10, column=0, sticky="w", pady=(4, 0))
 tk.Label(fs, textvariable=reply, font=S, fg=MUTED).grid(row=9, column=0, columnspan=2, sticky="w")
 
 # Parking
@@ -169,6 +191,17 @@ p_dist, _ = field(fp, 0, "Distance")
 p_state, l_state = field(fp, 1, "Bay")
 p_cnt, _ = field(fp, 2, "Confirming change")
 p_thr, _ = field(fp, 3, "Occupied below / free from")
+pdbg = tk.Frame(fp)
+pdbg.grid(row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
+tk.Label(pdbg, text="Debug parking:", font=S).pack(side="left")
+tk.Button(pdbg, text="Car", command=lambda: send_node1("CAR")).pack(side="left", padx=2)
+tk.Button(pdbg, text="Empty", command=lambda: send_node1("EMPTY")).pack(side="left", padx=2)
+tk.Button(pdbg, text="Real sensor", command=lambda: send_node1("PAUTO")).pack(side="left", padx=2)
+dist_scale = tk.Scale(pdbg, from_=0, to=50, orient="horizontal", length=120)
+dist_scale.set(10)
+dist_scale.pack(side="left", padx=(8, 2))
+tk.Button(pdbg, text="Set cm", command=lambda: send_node1(f"D={dist_scale.get()}")).pack(side="left")
+tk.Label(fp, textvariable=reply, font=S, fg=MUTED).grid(row=5, column=0, columnspan=2, sticky="w")
 
 # Traffic
 ft = section("Traffic light  (Uno #2)", 0, 1)
@@ -187,6 +220,41 @@ t_ext, l_ext = field(ft, 4, "Extension")
 t_score, _ = field(ft, 5, "Occupancy A / B")
 t_dist, _ = field(ft, 6, "Distance A / B")
 t_det, _ = field(ft, 7, "Car counted when")
+tdbg = tk.Frame(ft)
+tdbg.grid(row=8, column=0, columnspan=2, sticky="w", pady=(8, 0))
+tk.Label(tdbg, text="Car counted up to   A:", font=S).pack(side="left")
+det_a = tk.Entry(tdbg, width=7, font=M, justify="right")
+det_a.pack(side="left", padx=(4, 2))
+tk.Label(tdbg, text="cm    B:", font=S).pack(side="left")
+det_b = tk.Entry(tdbg, width=7, font=M, justify="right")
+det_b.pack(side="left", padx=(4, 2))
+tk.Label(tdbg, text="cm", font=S).pack(side="left")
+
+
+def set_detect(_event=None):
+    """Read both boxes, check them, send RA= / RB= to the traffic board."""
+    vals = {}
+    for lane, box in (("A", det_a), ("B", det_b)):
+        txt = box.get().strip().replace(",", ".")
+        try:
+            v = float(txt)
+        except ValueError:
+            reply2.set(f"lane {lane}: '{txt}' is not a number (e.g. 7.95)")
+            return
+        if not 3 <= v <= 100:
+            reply2.set(f"lane {lane}: {v:g} cm is out of range (3 to 100)")
+            return
+        vals[lane] = v
+    send_node2(f"RA={vals['A']:.2f}")
+    send_node2(f"RB={vals['B']:.2f}")
+
+
+tk.Button(tdbg, text="Set", command=set_detect).pack(side="left", padx=(6, 0))
+det_a.bind("<Return>", set_detect)
+det_b.bind("<Return>", set_detect)
+tk.Label(ft, text="Tip: about 2 cm below each lane's empty-road distance. Decimals OK. Saved on the board.",
+         font=S, fg=MUTED).grid(row=9, column=0, columnspan=2, sticky="w")
+tk.Label(ft, textvariable=reply2, font=S, fg=MUTED).grid(row=10, column=0, columnspan=2, sticky="w")
 
 # Boards
 fb = section("Boards", 1, 1)
@@ -222,7 +290,7 @@ def age(t):
 def dist_text(v):
     if v is None:
         return "-"
-    return "no echo" if v < 0 else f"{v} cm"
+    return "no echo" if v < 0 else f"{v:g} cm"
 
 
 def refresh():
@@ -250,7 +318,7 @@ def refresh():
         l_fault.config(fg=BAD if fault else GOOD)
     # parking
     if PK:
-        p_dist.set(dist_text(num(PK, "dist")))
+        p_dist.set(dist_text(num(PK, "dist")) + ("  (FAKE)" if PK.get("forced") == "1" else ""))
         occ = PK.get("state") == "OCC"
         p_state.set("OCCUPIED (red)" if occ else "FREE (green)")
         l_state.config(fg=BAD if occ else GOOD)
@@ -262,14 +330,27 @@ def refresh():
         ph = TR.get("phase")
         set_heads(ph)
         t_phase.set(STEP_TEXT.get(ph, ph))
-        t_left.set(secs(countdown(TR, "left", got["TR"])))
-        t_green.set(secs(num(TR, "green")))
+        rest = TR.get("rest") == "1"
         ext = TR.get("ext") == "1"
-        t_ext.set("+5 s given (lane leads by 3+)" if ext else "standard timing")
-        l_ext.config(fg=GOOD if ext else MUTED)
+        left = secs(countdown(TR, "left", got["TR"]))
+        other = "B" if ph == "A_GREEN" else "A"
+        t_left.set(f"until a car waits on {other} (forced switch in {left})" if rest else left)
+        t_green.set(secs(num(TR, "green")))
+        if rest:
+            t_ext.set(f"resting on green - lane {other} is empty")
+        else:
+            t_ext.set("+5 s given (lane leads by 3+)" if ext else "standard timing")
+        l_ext.config(fg=GOOD if (ext or rest) else MUTED)
         t_score.set(f"{TR.get('a', '-')}/10  ·  {TR.get('b', '-')}/10")
-        t_dist.set(f"{dist_text(num(TR, 'da'))}  ·  {dist_text(num(TR, 'db'))}")
-        t_det.set(f"2 to {TR.get('det', '-')} cm under the sensor")
+        t_dist.set(f"{dist_text(fnum(TR, 'da'))}  ·  {dist_text(fnum(TR, 'db'))}")
+        da, db = fnum(TR, "deta"), fnum(TR, "detb")
+        t_det.set(f"A: 2 to {da:g} cm  ·  B: 2 to {db:g} cm" if da is not None and db is not None else "-")
+        global det_synced
+        if not det_synced and da is not None and db is not None:
+            for box, v in ((det_a, da), (det_b, db)):   # start the boxes at the board's saved values
+                box.delete(0, "end")
+                box.insert(0, f"{v:g}")
+            det_synced = True
     else:
         set_heads(None)
     # boards
@@ -297,7 +378,7 @@ def poll():
                 got["TR"] = t
                 last["node2"], node_port["node2"] = t, port
             elif tag in ("ACK", "ERR"):
-                reply.set(f"{port}: {raw}")
+                (reply2 if port == node_port["node2"] else reply).set(f"{port}: {raw}")
     except queue.Empty:
         pass
     refresh()

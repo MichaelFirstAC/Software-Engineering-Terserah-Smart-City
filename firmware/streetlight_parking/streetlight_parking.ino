@@ -16,6 +16,11 @@
     LIGHT   DEBUG: pretend the LDR reads 900 (day)
     L=250   DEBUG: pretend the LDR reads any value 0-1023
     AUTO    go back to the real LDR
+    CLR     clear the PIR fault now (it comes back if the PIR stays HIGH another 60 s)
+    CAR     DEBUG: pretend the parking sensor reads 4 cm (car in the bay)
+    EMPTY   DEBUG: pretend the parking sensor reads 30 cm (empty bay)
+    D=6     DEBUG: pretend the parking sensor reads any distance 0-400 cm
+    PAUTO   go back to the real parking sensor
 */
 
 // ---------------- Pins ----------------
@@ -27,16 +32,16 @@ const uint8_t PK_TRIG = 3, PK_ECHO = 4, PK_GREEN = 5, PK_RED = 6;
 
 // ---------------- Tunable constants ----------------
 // Streetlight
-int DARK_ON  = 300;                     // dark when LDR < DARK_ON  (change with "T=")
-int DARK_OFF = 400;                     // light again when LDR > DARK_OFF (hysteresis)
+int DARK_ON  = 250;                     // dark when LDR < DARK_ON  (change with "T=")
+int DARK_OFF = 300;                     // light again when LDR > DARK_OFF (hysteresis)
 const unsigned long PIR_WARMUP_MS = 30000UL;  // ignore PIR after boot
 const unsigned long PIR_MIN_HIGH_MS = 300UL;  // PIR must stay HIGH this long to count as motion (filters short false blips)
 const unsigned long HOLD_MS       = 10000UL;  // keep light on after last motion
 const unsigned long PIR_STUCK_MS  = 60000UL;  // PIR HIGH this long = fault -> light OFF
 
 // Parking
-const int  PK_OCC_CM  = 15;             // occupied if distance < 15 cm
-const int  PK_FREE_CM = 20;             // free if distance >= 20 cm (or invalid)
+const int  PK_OCC_CM  = 8;              // occupied if distance < 8 cm
+const int  PK_FREE_CM = 12;             // free if distance >= 12 cm (or invalid)
 const int  PK_CONFIRM = 3;              // consecutive readings needed to change state
 
 // Serial
@@ -51,6 +56,7 @@ unsigned long lastMotion = 0;
 unsigned long pirHighSince = 0;
 bool pirWasHigh = false;
 int ldrValue = 0;
+int distOverride = -1;  // DEBUG: -1 = use the real parking sensor, 0..400 = fake distance in cm
 int ldrOverride = -1;   // DEBUG: -1 = use the real LDR, 0..1023 = fake reading (set from Serial)
 
 // ---------------- Parking state ----------------
@@ -110,7 +116,8 @@ void updateStreetlight(unsigned long now) {
 // Module 2: Smart parking
 // =====================================================
 void updateParking() {
-  parkDist = readCm(PK_TRIG, PK_ECHO);
+  parkDist = (distOverride >= 0) ? distOverride : readCm(PK_TRIG, PK_ECHO);
+  // a fake reading still goes through the 3-reading confirmation below, like a real car would
 
   bool wantOcc;
   if (parkDist < 0) {
@@ -150,8 +157,8 @@ void report(unsigned long now) {
   String sl = String("SL,ldr=") + ldrValue + ",forced=" + (ldrOverride >= 0 ? 1 : 0) + ",dark=" + (isDark ? 1 : 0) +
               ",led=" + (stlOn ? 1 : 0) + ",fault=" + (pirFault ? 1 : 0) + ",pir=" + (pirIn ? 1 : 0) +
               ",warm=" + warm + ",hold=" + hold + ",ton=" + DARK_ON + ",toff=" + DARK_OFF;
-  String pkKey = String(parkOccupied ? 1 : 0) + parkCount;
-  String pk = String("PK,dist=") + parkDist + ",state=" + (parkOccupied ? "OCC" : "FREE") +
+  String pkKey = String(parkOccupied ? 1 : 0) + parkCount + (distOverride >= 0 ? 1 : 0);
+  String pk = String("PK,dist=") + parkDist + ",forced=" + (distOverride >= 0 ? 1 : 0) + ",state=" + (parkOccupied ? "OCC" : "FREE") +
               ",cnt=" + parkCount + ",need=" + PK_CONFIRM + ",occ=" + PK_OCC_CM + ",free=" + PK_FREE_CM;
 
   bool beat = (now - lastHeartbeat >= HEARTBEAT_MS);
@@ -185,6 +192,16 @@ void handleSerial() {
       else if (buf == "DARK")  { ldrOverride = 100; Serial.println("ACK,LDR forced dark (100)"); }
       else if (buf == "LIGHT") { ldrOverride = 900; Serial.println("ACK,LDR forced light (900)"); }
       else if (buf == "AUTO")  { ldrOverride = -1;  Serial.println("ACK,LDR back to real sensor"); }
+      else if (buf == "CLR")   { pirFault = false; pirHighSince = millis(); Serial.println("ACK,PIR fault cleared (60 s stuck timer restarted)"); }
+      // ---- DEBUG: fake the parking sensor for testing without a car ----
+      else if (buf == "CAR")   { distOverride = 4;  Serial.println("ACK,parking forced car (4 cm)"); }
+      else if (buf == "EMPTY") { distOverride = 30; Serial.println("ACK,parking forced empty (30 cm)"); }
+      else if (buf == "PAUTO") { distOverride = -1; Serial.println("ACK,parking back to real sensor"); }
+      else if (buf.startsWith("D=")) {
+        int v = buf.substring(2).toInt();
+        if (v >= 0 && v <= 400) { distOverride = v; Serial.print("ACK,parking forced "); Serial.print(v); Serial.println(" cm"); }
+        else Serial.println("ERR,D range 0-400");
+      }
       else if (buf.startsWith("L=")) {
         int v = buf.substring(2).toInt();
         if (v >= 0 && v <= 1023) { ldrOverride = v; Serial.print("ACK,LDR forced "); Serial.println(v); }
